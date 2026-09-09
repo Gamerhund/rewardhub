@@ -1,0 +1,354 @@
+.rewardhub-admin {
+	padding: 20px;
+	max-width: 1400px;
+	margin: 0 auto;
+}
+
+.rewardhub-admin-header {
+	margin-bottom: 30px;
+}
+
+.rewardhub-admin-header h1 {
+	margin: 0 0 8px 0;
+	color: var(--color-main-text);
+	font-size: 32px;
+}
+
+.rewardhub-admin-header p {
+	margin: 0;
+	color: var(--color-text-maxcontrast);
+	font-size: 16px;
+}
+
+.rewardhub-admin-sections {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+	gap: 24px;
+}
+
+.rewardhub-admin-section {
+	background: var(--color-main-background);
+	border-radius: var(--border-radius-large);
+	padding: 24px;
+	box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.rewardhub-admin-section h2 {
+	margin: 0 0 20px 0;
+	color: var(--color-main-text);
+	font-size: 20px;
+	border-bottom: 2px solid var(--color-border);
+	padding-bottom: 12px;
+}
+
+.rewardhub-admin-section h3 {
+	margin: 0 0 16px 0;
+	color: var(--color-main-text);
+	font-size: 16px;
+}
+
+.rewardhub-form {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.rewardhub-form-group {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.rewardhub-form-group label {
+	font-size: 14px;
+	font-weight: 500;
+	color: var(--color-main-text);
+}
+
+.rewardhub-form-group input[type="text"],
+.rewardhub-form-group input[type="number"],
+.rewardhub-form-group select,
+.rewardhub-form-group textarea {
+	padding: 10px 12px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius);
+	background: var(--color-main-background);
+	color: var(--color-main-text);
+	font-size: 14px;
+}
+
+.rewardhub-form-group input:focus,
+.rewardhub-form-group select:focus,
+.rewardhub-form-group textarea:focus {
+	outline: none;
+	border-color: var(--color-primary);
+}
+
+.rewardhub-form-group textarea {
+	resize: vertical;
+	min-height: 80px;
+}
+
+.rewardhub-form-actions {
+	display: flex;
+	gap: 12px;
+	margin-top: 8px;
+}
+
+.rewardhub-button {
+	padding: 10px 20px;
+	border: none;
+	border-radius: var(--border-radius);
+	font-size: 14px;
+	font-weight: 500;
+	cursor: pointer;
+	transition: all 0.2s;
+}
+
+.rewardhub-button-primary {
+	background: var(--color-primary);
+	color: white;
+}
+
+.rewardhub-button-primary:hover {
+	background: var(--color-primary-element);
+}
+
+.rewardhub-button-secondary {
+	background: var(--color-background-dark);
+	color: var(--color-main-text);
+}
+
+.rewardhub-button-secondary:hover {
+	background: var(--color-border);
+}
+
+.rewardhub-button:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.rewardhub-rewards-list {
+	margin-bottom: 20px;
+	max-height: 300px;
+	overflow-y: auto;
+}
+
+.rewardhub-admin-reward-item {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: 12px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius);
+	margin-bottom: 8px;
+}
+
+.rewardhub-admin-reward-item:last-child {
+	margin-bottom: 0;
+}
+
+.rewardhub-admin-reward-info {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+}
+
+.rewardhub-admin-reward-points {
+	font-weight: bold;
+	color: var(--color-primary);
+	font-size: 16px;
+}
+
+.rewardhub-admin-reward-name {
+	color: var(--color-main-text);
+}
+
+.rewardhub-admin-reward-delete {
+	background: var(--color-error);
+	color: white;
+	border: none;
+	padding: 6px 12px;
+	border-radius: var(--border-radius);
+	cursor: pointer;
+	font-size: 12px;
+}
+
+.rewardhub-admin-reward-delete:hover {
+	background: var(--color-error-hover);
+}
+
+.rewardhub-admin-leaderboard {
+	max-height: 400px;
+	overflow-y: auto;
+}
+
+.rewardhub-admin-leaderboard-item {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: 12px;
+	border-bottom: 1px solid var(--color-border);
+}
+
+.rewardhub-admin-leaderboard-item:last-child {
+	border-bottom: none;
+}
+
+.rewardhub-admin-leaderboard-rank {
+	font-weight: bold;
+	color: var(--color-primary);
+	width: 40px;
+}
+
+.rewardhub-admin-leaderboard-user {
+	flex: 1;
+	color: var(--color-main-text);
+}
+
+.rewardhub-admin-leaderboard-points {
+	font-weight: bold;
+	color: var(--color-primary);
+}
+
+.rewardhub-admin-leaderboard-actions {
+	display: flex;
+	gap: 8px;
+}
+
+.rewardhub-admin-leaderboard-edit,
+.rewardhub-admin-leaderboard-delete {
+	background: var(--color-background-dark);
+	color: var(--color-main-text);
+	border: 1px solid var(--color-border);
+	padding: 4px 8px;
+	border-radius: var(--border-radius);
+	cursor: pointer;
+	font-size: 12px;
+}
+
+.rewardhub-admin-leaderboard-delete {
+	background: var(--color-error);
+	color: white;
+}
+
+.rewardhub-eye-toggle {
+	background: var(--color-background-dark);
+	color: var(--color-main-text);
+	border: 1px solid var(--color-border);
+	padding: 4px 10px;
+	border-radius: var(--border-radius);
+	cursor: pointer;
+	font-size: 12px;
+	white-space: nowrap;
+}
+
+.rewardhub-user-hidden {
+	opacity: 0.5;
+}
+
+.rewardhub-user-hidden .rewardhub-admin-leaderboard-user::after {
+	content: " (ausgeblendet)";
+	font-size: 12px;
+	color: var(--color-text-maxcontrast);
+}
+
+.rewardhub-section-desc {
+	font-size: 13px;
+	color: var(--color-text-maxcontrast);
+	margin: -10px 0 16px 0;
+}
+
+.rewardhub-admin-prize-item {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: 10px 14px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius);
+	margin-bottom: 8px;
+	background: var(--color-background-dark);
+}
+
+.rewardhub-admin-prize-info {
+	display: flex;
+	gap: 16px;
+	align-items: center;
+	font-size: 13px;
+}
+
+.rewardhub-admin-prize-delete {
+	background: var(--color-error);
+	color: white;
+	border: none;
+	padding: 6px 12px;
+	border-radius: var(--border-radius);
+	cursor: pointer;
+	font-size: 12px;
+}
+
+.rewardhub-admin-prize-delete:hover {
+	background: var(--color-error-hover);
+}
+
+.rewardhub-admin-badge-item {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: 10px 14px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius);
+	margin-bottom: 8px;
+	background: var(--color-background-dark);
+}
+
+.rewardhub-admin-badge-info {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	font-size: 13px;
+}
+
+.rewardhub-admin-badge-description,
+.rewardhub-admin-badge-condition {
+	color: var(--color-text-maxcontrast);
+	font-size: 12px;
+}
+
+.rewardhub-admin-badge-delete {
+	background: var(--color-error);
+	color: white;
+	border: none;
+	padding: 6px 12px;
+	border-radius: var(--border-radius);
+	cursor: pointer;
+	font-size: 12px;
+}
+
+.rewardhub-admin-badge-delete:hover {
+	background: var(--color-error-hover);
+}
+
+.rewardhub-trainings-list {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.rewardhub-level-row input {
+	padding: 8px 12px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius);
+	background: var(--color-main-background);
+	color: var(--color-main-text);
+}
+
+@media (max-width: 768px) {
+	.rewardhub-admin-sections {
+		grid-template-columns: 1fr;
+	}
+
+	.rewardhub-form-actions {
+		flex-direction: column;
+	}
+}

@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<info>
+    <id>rewardhub</id>
+    <name>RewardHub</name>
+    <summary>Mitarbeiter-Belohnungssystem mit Punkten und Abzeichen</summary>
+    <description>
+        RewardHub ist ein Gamification-System für Nextcloud, das Mitarbeiter motiviert durch:
+        * Punkte für verschiedene Aktivitäten sammeln
+        * Abzeichen für besondere Leistungen verdienen
+        * Belohnungen gegen Punkte einlösen
+        * Rangliste für gesunden Wettbewerb
+        * Glücksrad für zusätzliche Motivation
+        * Dashboard-Widget für schnellen Überblick
+    </description>
+    <version>1.3.0</version>
+    <licence>AGPL</licence>
+    <author>Gamerhund</author>
+    <namespace>RewardHub</namespace>
+    <category>social</category>
+    <category>dashboard</category>
+    <database>
+        <type>sqlite</type>
+        <type>mysql</type>
+        <type>pgsql</type>
+    </database>
+    <dependencies>
+        <nextcloud min-version="33" max-version="38"/>
+    </dependencies>
+    <settings>
+        <admin-section>OCA\RewardHub\Settings\Section</admin-section>
+        <admin>OCA\RewardHub\Settings\Admin</admin>
+        <personal-section>OCA\RewardHub\Settings\Section</personal-section>
+        <personal>OCA\RewardHub\Settings\Personal</personal>
+    </settings>
+</info>

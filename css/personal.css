@@ -1,0 +1,235 @@
+.rewardhub-personal {
+	padding: 20px;
+	max-width: 1200px;
+	margin: 0 auto;
+}
+
+.rewardhub-personal-header {
+	margin-bottom: 30px;
+}
+
+.rewardhub-personal-header h1 {
+	margin: 0 0 8px 0;
+	color: var(--color-main-text);
+	font-size: 32px;
+}
+
+.rewardhub-personal-header p {
+	margin: 0;
+	color: var(--color-text-maxcontrast);
+	font-size: 16px;
+}
+
+.rewardhub-personal-sections {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+	gap: 24px;
+}
+
+.rewardhub-personal-section {
+	background: var(--color-main-background);
+	border-radius: var(--border-radius-large);
+	padding: 24px;
+	box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.rewardhub-personal-section h2 {
+	margin: 0 0 16px 0;
+	color: var(--color-main-text);
+	font-size: 20px;
+	border-bottom: 2px solid var(--color-border);
+	padding-bottom: 12px;
+}
+
+.rewardhub-points-overview {
+	text-align: center;
+	padding: 20px;
+	background: var(--color-background-dark);
+	border-radius: var(--border-radius-large);
+}
+
+.rewardhub-points-value {
+	font-size: 48px;
+	font-weight: bold;
+	color: var(--color-primary);
+	line-height: 1;
+}
+
+.rewardhub-points-label {
+	font-size: 14px;
+	color: var(--color-text-maxcontrast);
+	margin-top: 8px;
+}
+
+.rewardhub-level {
+	font-size: 24px;
+	font-weight: 600;
+	color: var(--color-main-text);
+	margin-top: 12px;
+}
+
+.rewardhub-badges {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.rewardhub-badge {
+	background: var(--color-background-dark);
+	border: 1px solid var(--color-primary);
+	padding: 8px 12px;
+	border-radius: var(--border-radius);
+	font-size: 13px;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 160px;
+}
+
+.rewardhub-badge strong {
+	color: var(--color-primary-element);
+}
+
+.rewardhub-badge-description {
+	color: var(--color-text-maxcontrast);
+	font-size: 12px;
+}
+
+.rewardhub-rewards {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+	gap: 12px;
+}
+
+.rewardhub-reward-card {
+	background: var(--color-main-background);
+	border: 2px solid var(--color-border);
+	border-radius: var(--border-radius-large);
+	padding: 16px;
+	text-align: center;
+	cursor: pointer;
+	transition: all 0.2s;
+}
+
+.rewardhub-reward-card:hover {
+	border-color: var(--color-primary);
+	transform: translateY(-2px);
+}
+
+.rewardhub-reward-points {
+	font-size: 24px;
+	font-weight: bold;
+	color: var(--color-primary);
+}
+
+.rewardhub-reward-name {
+	font-size: 14px;
+	color: var(--color-main-text);
+	margin-top: 8px;
+}
+
+.rewardhub-activities {
+	max-height: 300px;
+	overflow-y: auto;
+}
+
+.rewardhub-activity {
+	padding: 12px;
+	border-bottom: 1px solid var(--color-border);
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+}
+
+.rewardhub-activity:last-child {
+	border-bottom: none;
+}
+
+.rewardhub-activity-points {
+	font-weight: bold;
+	color: var(--color-primary);
+}
+
+.rewardhub-activity-reason {
+	color: var(--color-main-text);
+}
+
+.rewardhub-activity-date {
+	font-size: 12px;
+	color: var(--color-text-maxcontrast);
+}
+
+.rewardhub-leaderboard {
+	max-height: 400px;
+	overflow-y: auto;
+}
+
+.rewardhub-leaderboard-item {
+	display: flex;
+	align-items: center;
+	padding: 12px;
+	border-bottom: 1px solid var(--color-border);
+}
+
+.rewardhub-leaderboard-item:last-child {
+	border-bottom: none;
+}
+
+.rewardhub-leaderboard-rank {
+	font-size: 18px;
+	font-weight: bold;
+	color: var(--color-primary);
+	width: 40px;
+}
+
+.rewardhub-leaderboard-user {
+	flex: 1;
+	color: var(--color-main-text);
+}
+
+.rewardhub-leaderboard-points {
+	font-weight: bold;
+	color: var(--color-primary);
+}
+
+.rewardhub-progress-bar {
+	height: 8px;
+	background: var(--color-background-dark);
+	border-radius: 4px;
+	overflow: hidden;
+}
+
+.rewardhub-progress-fill {
+	height: 100%;
+	background: var(--color-primary);
+	transition: width 0.3s ease;
+}
+
+.rewardhub-button {
+	padding: 8px 16px;
+	border: none;
+	border-radius: var(--border-radius);
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+	transition: background 0.15s ease;
+}
+
+.rewardhub-button-primary {
+	background: var(--color-primary);
+	color: white;
+}
+
+.rewardhub-button-primary:hover:not(:disabled) {
+	background: var(--color-primary-element);
+}
+
+.rewardhub-button-secondary {
+	background: var(--color-background-dark);
+	color: var(--color-main-text);
+}
+
+.rewardhub-button:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}

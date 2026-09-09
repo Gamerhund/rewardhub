@@ -1,0 +1,534 @@
+function rhFetch(url, options = {}) {
+	options.headers = Object.assign({ 'requesttoken': OC.requestToken }, options.headers || {});
+	return fetch(url, options);
+}
+
+let widgetState = {
+	currentUser: (window.OC && OC.getCurrentUser) ? OC.getCurrentUser().uid : '',
+	userPoints: 0,
+	wheelStatus: null,
+	cooldownTimer: null,
+	wheelAngle: 0,
+	isSpinning: false
+};
+
+const sliceColors = [
+	'#0284c7', '#10b981', '#f59e0b', '#8b5cf6',
+	'#ec4899', '#06b6d4', '#f97316', '#6366f1'
+];
+
+document.addEventListener('DOMContentLoaded', function() {
+	if (window.OCA && OCA.Dashboard && typeof OCA.Dashboard.register === 'function') {
+		OCA.Dashboard.register('rewardhub', function(el) {
+			setupWidget(el);
+		});
+	}
+
+	const standalone = document.getElementById('rewardhub-widget');
+	if (standalone) {
+		setupWidget(standalone);
+	}
+});
+
+function setupWidget(container) {
+	if (!container.querySelector('.rewardhub-widget-content')) {
+		container.innerHTML = `
+			<div class="rewardhub-widget">
+				<div class="rewardhub-widget-header">
+					<div class="rewardhub-widget-title-row">
+						<span class="rewardhub-widget-title">Rangliste</span>
+						<span class="rewardhub-widget-user-points" id="rewardhub-widget-my-points">... Punkte</span>
+					</div>
+				</div>
+				<div class="rewardhub-widget-content">
+					<div class="rewardhub-widget-leaderboard-container">
+						<div class="rewardhub-widget-leaderboard" id="rewardhub-widget-leaderboard">
+							<div class="rewardhub-widget-loading">Rangliste wird geladen...</div>
+						</div>
+					</div>
+					<div class="rewardhub-widget-actions">
+						<div class="rewardhub-widget-action-item" id="rewardhub-widget-wheel-trigger">
+							<div class="rewardhub-action-left">
+								<span class="rewardhub-action-label">Glücksrad</span>
+							</div>
+							<div class="rewardhub-action-right">
+								<span class="rewardhub-wheel-timer-badge" id="rewardhub-wheel-timer-badge">Prüfe...</span>
+							</div>
+						</div>
+						<div class="rewardhub-widget-action-item" id="rewardhub-widget-rewards-trigger">
+							<div class="rewardhub-action-left">
+								<span class="rewardhub-action-label">Belohnungen</span>
+							</div>
+							<div class="rewardhub-action-right">
+								<span class="rewardhub-rewards-badge">Shop öffnen →</span>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<div id="rewardhub-wheel-modal" class="rewardhub-modal" style="display: none;">
+				<div class="rewardhub-modal-overlay"></div>
+				<div class="rewardhub-modal-dialog">
+					<button class="rewardhub-modal-close" id="rewardhub-wheel-modal-close">&times;</button>
+					<div class="rewardhub-modal-header">
+						<h3>Glücksrad</h3>
+						<p id="rewardhub-modal-points-info">Punkte: ...</p>
+					</div>
+					<div class="rewardhub-modal-body">
+						<div class="rewardhub-wheel-wrapper">
+							<div class="rewardhub-wheel-pointer">▼</div>
+							<canvas id="rewardhub-canvas-wheel" width="320" height="320"></canvas>
+						</div>
+						<div class="rewardhub-wheel-controls">
+							<button id="rewardhub-wheel-spin-btn" class="rewardhub-btn-spin">Glücksrad drehen!</button>
+						</div>
+						<div id="rewardhub-wheel-msg" class="rewardhub-wheel-msg"></div>
+					</div>
+				</div>
+			</div>
+			<div id="rewardhub-rewards-modal" class="rewardhub-modal" style="display: none;">
+				<div class="rewardhub-modal-overlay"></div>
+				<div class="rewardhub-modal-dialog">
+					<button class="rewardhub-modal-close" id="rewardhub-rewards-modal-close">&times;</button>
+					<div class="rewardhub-modal-header">
+						<h3>Punkte-Shop: Belohnungen</h3>
+						<p id="rewardhub-rewards-balance">Dein Guthaben: ... Punkte</p>
+					</div>
+					<div class="rewardhub-modal-body">
+						<div id="rewardhub-rewards-list-container" class="rewardhub-rewards-grid">
+							<div class="rewardhub-widget-loading">Belohnungen werden geladen...</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		`;
+	}
+
+	initModalEvents();
+	loadWidgetData();
+	setInterval(loadWidgetData, 30000);
+}
+
+function initModalEvents() {
+	const wheelTrigger = document.getElementById('rewardhub-widget-wheel-trigger');
+	const wheelModal = document.getElementById('rewardhub-wheel-modal');
+	const wheelClose = document.getElementById('rewardhub-wheel-modal-close');
+	const wheelOverlay = wheelModal ? wheelModal.querySelector('.rewardhub-modal-overlay') : null;
+	const spinBtn = document.getElementById('rewardhub-wheel-spin-btn');
+
+	if (wheelTrigger && wheelModal) {
+		wheelTrigger.addEventListener('click', function() {
+			wheelModal.style.display = 'flex';
+			const pointsInfo = document.getElementById('rewardhub-modal-points-info');
+			if (pointsInfo) {
+				pointsInfo.textContent = `Dein Punktestand: ${widgetState.userPoints} Punkte`;
+			}
+			renderWheel();
+			checkSpinButtonState();
+		});
+	}
+
+	if (wheelClose && wheelModal) {
+		wheelClose.addEventListener('click', () => { wheelModal.style.display = 'none'; });
+	}
+	if (wheelOverlay && wheelModal) {
+		wheelOverlay.addEventListener('click', () => { wheelModal.style.display = 'none'; });
+	}
+
+	if (spinBtn) {
+		spinBtn.addEventListener('click', executeSpin);
+	}
+
+	const rewardsTrigger = document.getElementById('rewardhub-widget-rewards-trigger');
+	const rewardsModal = document.getElementById('rewardhub-rewards-modal');
+	const rewardsClose = document.getElementById('rewardhub-rewards-modal-close');
+	const rewardsOverlay = rewardsModal ? rewardsModal.querySelector('.rewardhub-modal-overlay') : null;
+
+	if (rewardsTrigger && rewardsModal) {
+		rewardsTrigger.addEventListener('click', function() {
+			rewardsModal.style.display = 'flex';
+			loadRewardsShop();
+		});
+	}
+
+	if (rewardsClose && rewardsModal) {
+		rewardsClose.addEventListener('click', () => { rewardsModal.style.display = 'none'; });
+	}
+	if (rewardsOverlay && rewardsModal) {
+		rewardsOverlay.addEventListener('click', () => { rewardsModal.style.display = 'none'; });
+	}
+}
+
+async function loadWidgetData() {
+	try {
+		await Promise.all([
+			loadMyPoints(),
+			loadLeaderboard(),
+			loadWheelStatus()
+		]);
+	} catch (e) {
+		console.error('Fehler beim Aktualisieren des Widgets:', e);
+	}
+}
+
+async function loadMyPoints() {
+	try {
+		const res = await rhFetch(OC.generateUrl('/apps/rewardhub/points'));
+		const data = await res.json();
+		if (data.points !== undefined) {
+			widgetState.userPoints = data.points;
+			const ptsEl = document.getElementById('rewardhub-widget-my-points');
+			if (ptsEl) {
+				ptsEl.textContent = `${data.points} Punkte (${data.level})`;
+			}
+			const modalBalance = document.getElementById('rewardhub-rewards-balance');
+			if (modalBalance) {
+				modalBalance.textContent = `Dein Guthaben: ${data.points} Punkte`;
+			}
+		}
+	} catch (e) {
+		console.error(e);
+	}
+}
+
+async function loadLeaderboard() {
+	const container = document.getElementById('rewardhub-widget-leaderboard');
+	if (!container) return;
+
+	try {
+		const res = await rhFetch(OC.generateUrl('/apps/rewardhub/leaderboard'));
+		const data = await res.json();
+
+		if (data.leaderboard && data.leaderboard.length > 0) {
+			container.innerHTML = '';
+			data.leaderboard.forEach(entry => {
+				const row = document.createElement('div');
+				row.className = 'rewardhub-widget-rank-row';
+				if (entry.uid === widgetState.currentUser) {
+					row.classList.add('is-current-user');
+				}
+
+				const rankBadge = `#${entry.rank}`;
+				const rankClass = `rank-${entry.rank}`;
+
+				row.innerHTML = `
+					<span class="rewardhub-widget-rank-num ${rankClass}">${rankBadge}</span>
+					<span class="rewardhub-widget-rank-user" title="${entry.user}">${entry.user}</span>
+					<span class="rewardhub-widget-rank-points">${entry.points} P</span>
+				`;
+				container.appendChild(row);
+			});
+		} else {
+			container.innerHTML = '<div class="rewardhub-widget-loading">Noch keine Ranglistendaten vorhanden.</div>';
+		}
+	} catch (e) {
+		container.innerHTML = '<div class="rewardhub-widget-loading">Rangliste konnte nicht geladen werden.</div>';
+	}
+}
+
+async function loadWheelStatus() {
+	try {
+		const res = await rhFetch(OC.generateUrl('/apps/rewardhub/wheel/status'));
+		const data = await res.json();
+		widgetState.wheelStatus = data;
+		updateWheelBadge(data);
+		checkSpinButtonState();
+	} catch (e) {
+		console.error(e);
+	}
+}
+
+function updateWheelBadge(status) {
+	const badge = document.getElementById('rewardhub-wheel-timer-badge');
+	if (!badge) return;
+
+	if (widgetState.cooldownTimer) {
+		clearInterval(widgetState.cooldownTimer);
+		widgetState.cooldownTimer = null;
+	}
+
+	if (!status || !status.enabled) {
+		badge.textContent = 'Deaktiviert';
+		badge.className = 'rewardhub-wheel-timer-badge cooldown';
+		return;
+	}
+
+	if (status.current_points < status.min_points) {
+		badge.textContent = `Ab ${status.min_points} P`;
+		badge.className = 'rewardhub-wheel-timer-badge cooldown';
+		return;
+	}
+
+	if (status.can_spin) {
+		badge.textContent = 'Bereit!';
+		badge.className = 'rewardhub-wheel-timer-badge ready';
+		return;
+	}
+
+	let remaining = status.cooldown_remaining;
+	badge.className = 'rewardhub-wheel-timer-badge cooldown';
+
+	const renderTime = (sec) => {
+		const h = Math.floor(sec / 3600);
+		const m = Math.floor((sec % 3600) / 60);
+		const s = sec % 60;
+		return `in ${h}h ${m}m ${s}s`;
+	};
+
+	badge.textContent = renderTime(remaining);
+
+	widgetState.cooldownTimer = setInterval(() => {
+		remaining--;
+		if (remaining <= 0) {
+			clearInterval(widgetState.cooldownTimer);
+			widgetState.cooldownTimer = null;
+			loadWheelStatus();
+		} else {
+			badge.textContent = renderTime(remaining);
+		}
+	}, 1000);
+}
+
+function checkSpinButtonState() {
+	const btn = document.getElementById('rewardhub-wheel-spin-btn');
+	const msg = document.getElementById('rewardhub-wheel-msg');
+	if (!btn) return;
+
+	if (widgetState.isSpinning) {
+		btn.disabled = true;
+		return;
+	}
+
+	const status = widgetState.wheelStatus;
+	if (!status) {
+		btn.disabled = true;
+		return;
+	}
+
+	if (!status.enabled) {
+		btn.disabled = true;
+		if (msg) msg.textContent = 'Das Glücksrad ist momentan deaktiviert.';
+	} else if (status.current_points < status.min_points) {
+		btn.disabled = true;
+		if (msg) msg.textContent = `Mindestens ${status.min_points} Punkte benötigt.`;
+	} else if (!status.can_spin) {
+		btn.disabled = true;
+		if (msg) msg.textContent = 'Glücksrad ist noch in der Abklingzeit.';
+	} else {
+		btn.disabled = false;
+		if (msg) msg.textContent = 'Klicke auf Drehen, um dein Glück zu versuchen!';
+	}
+}
+
+function renderWheel() {
+	const canvas = document.getElementById('rewardhub-canvas-wheel');
+	if (!canvas) return;
+	const ctx = canvas.getContext('2d');
+	const prizes = (widgetState.wheelStatus && widgetState.wheelStatus.prizes && widgetState.wheelStatus.prizes.length > 0)
+		? widgetState.wheelStatus.prizes
+		: [
+			{ name: '10 Punkte' },
+			{ name: 'Kaffee' },
+			{ name: 'Snack' },
+			{ name: '20 Punkte' },
+			{ name: 'Feierabend' },
+			{ name: 'Wunschlied' }
+		];
+
+	const numSlices = prizes.length;
+	const arc = (2 * Math.PI) / numSlices;
+	const centerX = canvas.width / 2;
+	const centerY = canvas.height / 2;
+	const radius = centerX - 8;
+
+	ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+	ctx.save();
+	ctx.translate(centerX, centerY);
+	ctx.rotate(widgetState.wheelAngle);
+
+	for (let i = 0; i < numSlices; i++) {
+		const angle = i * arc;
+		ctx.beginPath();
+		ctx.fillStyle = sliceColors[i % sliceColors.length];
+		ctx.moveTo(0, 0);
+		ctx.arc(0, 0, radius, angle, angle + arc);
+		ctx.lineTo(0, 0);
+		ctx.fill();
+		ctx.lineWidth = 2;
+		ctx.strokeStyle = '#ffffff';
+		ctx.stroke();
+
+		ctx.save();
+		ctx.rotate(angle + arc / 2);
+		ctx.textAlign = 'right';
+		ctx.fillStyle = '#ffffff';
+		ctx.font = 'bold 13px sans-serif';
+		ctx.shadowColor = 'rgba(0,0,0,0.4)';
+		ctx.shadowBlur = 3;
+		const label = prizes[i].name.length > 15 ? prizes[i].name.substring(0, 14) + '…' : prizes[i].name;
+		ctx.fillText(label, radius - 20, 5);
+		ctx.restore();
+	}
+
+	ctx.restore();
+
+	ctx.beginPath();
+	ctx.arc(centerX, centerY, 28, 0, 2 * Math.PI);
+	ctx.fillStyle = '#ffffff';
+	ctx.fill();
+	ctx.lineWidth = 4;
+	ctx.strokeStyle = '#0284c7';
+	ctx.stroke();
+
+	ctx.fillStyle = '#0284c7';
+	ctx.font = 'bold 14px sans-serif';
+	ctx.textAlign = 'center';
+	ctx.fillText('WIN', centerX, centerY + 5);
+}
+
+async function executeSpin() {
+	if (widgetState.isSpinning) return;
+	const status = widgetState.wheelStatus;
+	if (!status || !status.can_spin || !status.token) return;
+
+	const btn = document.getElementById('rewardhub-wheel-spin-btn');
+	const msg = document.getElementById('rewardhub-wheel-msg');
+	widgetState.isSpinning = true;
+	if (btn) btn.disabled = true;
+	if (msg) msg.textContent = 'Glücksrad dreht sich...';
+
+	try {
+		const res = await rhFetch(OC.generateUrl('/apps/rewardhub/wheel/spin'), {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ token: status.token })
+		});
+		const result = await res.json();
+
+		if (!result.success) {
+			widgetState.isSpinning = false;
+			if (msg) msg.textContent = 'Fehler: ' + (result.error || 'Dreh fehlgeschlagen');
+			checkSpinButtonState();
+			loadWheelStatus();
+			return;
+		}
+
+		const prizes = status.prizes || [];
+		let targetIndex = 0;
+		for (let i = 0; i < prizes.length; i++) {
+			if (prizes[i].id === result.prize_id || prizes[i].name === result.prize) {
+				targetIndex = i;
+				break;
+			}
+		}
+
+		const numSlices = prizes.length;
+		const arc = (2 * Math.PI) / numSlices;
+		const sliceCenterAngle = targetIndex * arc + arc / 2;
+		const targetCanvasAngle = (3 * Math.PI / 2) - sliceCenterAngle;
+
+		const currentNormalized = widgetState.wheelAngle % (2 * Math.PI);
+		const fullRotations = 5 * 2 * Math.PI;
+		let delta = (targetCanvasAngle - currentNormalized) % (2 * Math.PI);
+		if (delta < 0) delta += 2 * Math.PI;
+
+		const finalAngle = widgetState.wheelAngle + fullRotations + delta;
+		const startAngle = widgetState.wheelAngle;
+		const duration = 4000;
+		const startTime = performance.now();
+
+		function animate(time) {
+			const elapsed = time - startTime;
+			const progress = Math.min(1, elapsed / duration);
+			const easeOut = 1 - Math.pow(1 - progress, 4);
+
+			widgetState.wheelAngle = startAngle + (finalAngle - startAngle) * easeOut;
+			renderWheel();
+
+			if (progress < 1) {
+				requestAnimationFrame(animate);
+			} else {
+				widgetState.isSpinning = false;
+				let winText = `Glückwunsch! Du hast "${result.prize}" gewonnen!`;
+				if (result.points > 0) {
+					winText += ` (+${result.points} Punkte gutgeschrieben)`;
+				}
+				if (msg) msg.textContent = winText;
+
+				loadWidgetData();
+			}
+		}
+
+		requestAnimationFrame(animate);
+	} catch (e) {
+		widgetState.isSpinning = false;
+		if (msg) msg.textContent = 'Netzwerkfehler beim Drehen.';
+		checkSpinButtonState();
+	}
+}
+
+async function loadRewardsShop() {
+	const container = document.getElementById('rewardhub-rewards-list-container');
+	if (!container) return;
+
+	try {
+		const res = await rhFetch(OC.generateUrl('/apps/rewardhub/rewards'));
+		const data = await res.json();
+
+		if (data.rewards && data.rewards.length > 0) {
+			container.innerHTML = '';
+			data.rewards.forEach(reward => {
+				const card = document.createElement('div');
+				card.className = 'rewardhub-reward-card-item';
+				const canAfford = widgetState.userPoints >= reward.points;
+
+				card.innerHTML = `
+					<div>
+						<div class="rewardhub-reward-title">${reward.reward}</div>
+						<div class="rewardhub-reward-cost">${reward.points} Punkte erforderlich</div>
+					</div>
+					<button class="rewardhub-btn-redeem" ${canAfford ? '' : 'disabled'} data-id="${reward.id}">
+						${canAfford ? 'Einlösen' : 'Zu wenig P'}
+					</button>
+				`;
+
+				const btn = card.querySelector('.rewardhub-btn-redeem');
+				if (canAfford) {
+					btn.addEventListener('click', () => executeRedeem(reward.id, reward.reward, reward.points));
+				}
+
+				container.appendChild(card);
+			});
+		} else {
+			container.innerHTML = '<div class="rewardhub-widget-loading">Keine Belohnungen im Shop verfügbar.</div>';
+		}
+	} catch (e) {
+		container.innerHTML = '<div class="rewardhub-widget-loading">Shop konnte nicht geladen werden.</div>';
+	}
+}
+
+async function executeRedeem(rewardId, rewardName, pointsCost) {
+	if (!confirm(`Möchtest du "${rewardName}" für ${pointsCost} Punkte einlösen?`)) {
+		return;
+	}
+
+	try {
+		const res = await rhFetch(OC.generateUrl('/apps/rewardhub/redeem'), {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ rewardId })
+		});
+		const result = await res.json();
+
+		if (result.success) {
+			alert(`Erfolgreich eingelöst: ${rewardName}!`);
+			await loadWidgetData();
+			loadRewardsShop();
+		} else {
+			alert('Fehler: ' + (result.error || 'Konnte nicht eingelöst werden'));
+		}
+	} catch (e) {
+		alert('Fehler bei der Anfrage');
+	}
+}

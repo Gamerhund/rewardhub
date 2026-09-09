@@ -1,0 +1,355 @@
+.rewardhub-widget {
+	background: var(--color-main-background);
+	border-radius: var(--border-radius-large);
+	padding: 16px;
+	margin: 0;
+	font-family: inherit;
+	color: var(--color-main-text);
+}
+
+.rewardhub-widget-header {
+	margin-bottom: 12px;
+	padding-bottom: 8px;
+	border-bottom: 1px solid var(--color-border);
+}
+
+.rewardhub-widget-title-row {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+}
+
+.rewardhub-widget-title {
+	font-size: 16px;
+	font-weight: 700;
+	color: var(--color-main-text);
+}
+
+.rewardhub-widget-user-points {
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--color-primary);
+	background: var(--color-primary-element-light, rgba(0, 130, 201, 0.1));
+	padding: 3px 8px;
+	border-radius: 12px;
+}
+
+.rewardhub-widget-content {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.rewardhub-widget-leaderboard-container {
+	max-height: 190px;
+	overflow-y: auto;
+	padding-right: 4px;
+}
+
+.rewardhub-widget-leaderboard {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.rewardhub-widget-rank-row {
+	display: flex;
+	align-items: center;
+	padding: 6px 10px;
+	background: var(--color-background-dark);
+	border-radius: var(--border-radius);
+	font-size: 13px;
+	transition: background 0.15s ease;
+}
+
+.rewardhub-widget-rank-row:hover {
+	background: var(--color-background-darker, rgba(0,0,0,0.06));
+}
+
+.rewardhub-widget-rank-row.is-current-user {
+	border: 1px solid var(--color-primary);
+	background: rgba(0, 130, 201, 0.08);
+}
+
+.rewardhub-widget-rank-num {
+	width: 28px;
+	font-weight: 700;
+	color: var(--color-text-maxcontrast);
+}
+
+.rewardhub-widget-rank-num.rank-1 { color: #f59e0b; font-size: 15px; }
+.rewardhub-widget-rank-num.rank-2 { color: #94a3b8; font-size: 14px; }
+.rewardhub-widget-rank-num.rank-3 { color: #b45309; font-size: 14px; }
+
+.rewardhub-widget-rank-user {
+	flex: 1;
+	font-weight: 500;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	padding-right: 8px;
+}
+
+.rewardhub-widget-rank-points {
+	font-weight: 700;
+	color: var(--color-primary);
+	font-size: 13px;
+}
+
+.rewardhub-widget-actions {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin-top: 4px;
+	padding-top: 8px;
+	border-top: 1px solid var(--color-border);
+}
+
+.rewardhub-widget-action-item {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: 9px 12px;
+	background: var(--color-background-dark);
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius);
+	cursor: pointer;
+	transition: all 0.2s ease;
+}
+
+.rewardhub-widget-action-item:hover {
+	border-color: var(--color-primary);
+	background: var(--color-background-hover, rgba(0,0,0,0.04));
+	transform: translateY(-1px);
+}
+
+.rewardhub-action-left {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-weight: 600;
+	font-size: 13px;
+}
+
+.rewardhub-action-icon {
+	font-size: 16px;
+}
+
+.rewardhub-wheel-timer-badge {
+	font-size: 11px;
+	padding: 3px 8px;
+	border-radius: 12px;
+	font-weight: 600;
+	display: inline-block;
+}
+
+.rewardhub-wheel-timer-badge.ready {
+	background: #10b981;
+	color: white;
+	box-shadow: 0 0 6px rgba(16, 185, 129, 0.4);
+}
+
+.rewardhub-wheel-timer-badge.cooldown {
+	background: var(--color-background-darker, rgba(0,0,0,0.1));
+	color: var(--color-text-maxcontrast);
+}
+
+.rewardhub-rewards-badge {
+	font-size: 11px;
+	color: var(--color-primary);
+	font-weight: 600;
+}
+
+.rewardhub-modal {
+	position: fixed;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 100000;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.rewardhub-modal-overlay {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	background: rgba(0, 0, 0, 0.65);
+	backdrop-filter: blur(3px);
+}
+
+.rewardhub-modal-dialog {
+	position: relative;
+	background: var(--color-main-background);
+	border-radius: var(--border-radius-large);
+	box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+	width: 90%;
+	max-width: 440px;
+	max-height: 90vh;
+	overflow-y: auto;
+	padding: 24px;
+	z-index: 100001;
+	animation: rhModalPop 0.25s ease-out;
+}
+
+@keyframes rhModalPop {
+	from { transform: scale(0.92); opacity: 0; }
+	to { transform: scale(1); opacity: 1; }
+}
+
+.rewardhub-modal-close {
+	position: absolute;
+	top: 14px;
+	right: 16px;
+	font-size: 24px;
+	line-height: 1;
+	background: none;
+	border: none;
+	color: var(--color-text-maxcontrast);
+	cursor: pointer;
+	padding: 4px;
+	border-radius: 4px;
+}
+
+.rewardhub-modal-close:hover {
+	color: var(--color-main-text);
+}
+
+.rewardhub-modal-header h3 {
+	margin: 0 0 6px 0;
+	font-size: 20px;
+	font-weight: 700;
+	color: var(--color-main-text);
+}
+
+.rewardhub-modal-header p {
+	margin: 0 0 16px 0;
+	font-size: 13px;
+	color: var(--color-text-maxcontrast);
+}
+
+.rewardhub-wheel-wrapper {
+	position: relative;
+	width: 320px;
+	height: 320px;
+	margin: 0 auto 16px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.rewardhub-wheel-pointer {
+	position: absolute;
+	top: -6px;
+	left: 50%;
+	transform: translateX(-50%);
+	font-size: 26px;
+	color: #ef4444;
+	z-index: 10;
+	filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+}
+
+#rewardhub-canvas-wheel {
+	border-radius: 50%;
+	box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+}
+
+.rewardhub-wheel-controls {
+	text-align: center;
+	margin-top: 12px;
+}
+
+.rewardhub-btn-spin {
+	background: var(--color-primary);
+	color: white;
+	border: none;
+	padding: 12px 32px;
+	border-radius: 24px;
+	font-size: 16px;
+	font-weight: 700;
+	cursor: pointer;
+	transition: all 0.2s ease;
+	box-shadow: 0 4px 12px rgba(0, 130, 201, 0.3);
+}
+
+.rewardhub-btn-spin:hover:not(:disabled) {
+	background: var(--color-primary-element);
+	transform: scale(1.03);
+}
+
+.rewardhub-btn-spin:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+	box-shadow: none;
+}
+
+.rewardhub-wheel-msg {
+	margin-top: 14px;
+	text-align: center;
+	font-size: 15px;
+	font-weight: 600;
+	min-height: 24px;
+	color: var(--color-primary);
+}
+
+.rewardhub-rewards-grid {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	max-height: 340px;
+	overflow-y: auto;
+}
+
+.rewardhub-reward-card-item {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: 12px;
+	background: var(--color-background-dark);
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius);
+}
+
+.rewardhub-reward-title {
+	font-weight: 600;
+	font-size: 14px;
+	color: var(--color-main-text);
+}
+
+.rewardhub-reward-cost {
+	font-size: 12px;
+	color: var(--color-text-maxcontrast);
+	margin-top: 2px;
+}
+
+.rewardhub-btn-redeem {
+	background: var(--color-primary);
+	color: white;
+	border: none;
+	padding: 6px 14px;
+	border-radius: var(--border-radius);
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+	transition: background 0.15s ease;
+}
+
+.rewardhub-btn-redeem:hover:not(:disabled) {
+	background: var(--color-primary-element);
+}
+
+.rewardhub-btn-redeem:disabled {
+	opacity: 0.4;
+	cursor: not-allowed;
+}
+
+.rewardhub-widget-loading {
+	padding: 16px;
+	text-align: center;
+	color: var(--color-text-maxcontrast);
+	font-size: 13px;
+}

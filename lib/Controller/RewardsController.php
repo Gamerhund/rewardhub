@@ -1,0 +1,169 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OCA\RewardHub\Controller;
+
+use OCA\RewardHub\Service\RewardService;
+use OCP\AppFramework\Controller;
+use OCP\AppFramework\Http\DataResponse;
+use OCP\AppFramework\Http\TemplateResponse;
+use OCP\IRequest;
+use OCP\IUserSession;
+
+class RewardsController extends Controller {
+	private RewardService $rewardService;
+	private IUserSession $userSession;
+
+	public function __construct(
+		IRequest $request,
+		RewardService $rewardService,
+		IUserSession $userSession
+	) {
+		parent::__construct('rewardhub', $request);
+		$this->rewardService = $rewardService;
+		$this->userSession = $userSession;
+	}
+
+	public function getUserPoints(): DataResponse {
+		$user = $this->userSession->getUser();
+		if (!$user) {
+			return new DataResponse(['error' => 'Nicht eingeloggt'], 401);
+		}
+
+		$userId = $user->getUID();
+		$points = $this->rewardService->getUserPoints($userId);
+		$badges = $this->rewardService->getUserBadges($userId);
+		$levelInfo = $this->rewardService->getUserLevel($points);
+
+		return new DataResponse([
+			'points' => $points,
+			'level' => $levelInfo['name'],
+			'level_order' => $levelInfo['order'],
+			'badges' => $badges,
+			'nextGoal' => $this->rewardService->getNextGoal($points)
+		]);
+	}
+
+	public function getUserActivities(): DataResponse {
+		$user = $this->userSession->getUser();
+		if (!$user) {
+			return new DataResponse(['error' => 'Nicht eingeloggt'], 401);
+		}
+
+		$activities = $this->rewardService->getUserActivities($user->getUID());
+		return new DataResponse(['activities' => $activities]);
+	}
+
+	public function awardPoints(string $userId, int $points, string $reason, ?string $comment = null): DataResponse {
+		$user = $this->userSession->getUser();
+		if (!$user) {
+			return new DataResponse(['error' => 'Nicht eingeloggt'], 401);
+		}
+
+		if (!$this->rewardService->isAdmin($user->getUID())) {
+			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+		}
+
+		$this->rewardService->awardPoints($userId, $points, $reason, $user->getUID(), $comment);
+		return new DataResponse(['success' => true]);
+	}
+
+	public function deductPoints(string $userId, int $points, string $reason, ?string $comment = null): DataResponse {
+		$user = $this->userSession->getUser();
+		if (!$user) {
+			return new DataResponse(['error' => 'Nicht eingeloggt'], 401);
+		}
+
+		if (!$this->rewardService->isAdmin($user->getUID())) {
+			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+		}
+
+		$this->rewardService->awardPoints($userId, -$points, $reason, $user->getUID(), $comment);
+		return new DataResponse(['success' => true]);
+	}
+
+	public function getLeaderboard(): DataResponse {
+		$leaderboard = $this->rewardService->getLeaderboard();
+		return new DataResponse(['leaderboard' => $leaderboard]);
+	}
+
+	public function getRewards(): DataResponse {
+		$rewards = $this->rewardService->getRewards();
+		return new DataResponse(['rewards' => $rewards]);
+	}
+
+	public function redeemReward(int $rewardId): DataResponse {
+		$user = $this->userSession->getUser();
+		if (!$user) {
+			return new DataResponse(['error' => 'Nicht eingeloggt'], 401);
+		}
+
+		$result = $this->rewardService->redeemReward($user->getUID(), $rewardId);
+		if ($result['success']) {
+			return new DataResponse($result);
+		} else {
+			return new DataResponse($result, 400);
+		}
+	}
+
+	public function getWheelStatus(): DataResponse {
+		$user = $this->userSession->getUser();
+		if (!$user) {
+			return new DataResponse(['error' => 'Nicht eingeloggt'], 401);
+		}
+
+		$status = $this->rewardService->getWheelStatus($user->getUID());
+		return new DataResponse($status);
+	}
+
+	public function spinWheel(?string $token = null): DataResponse {
+		$user = $this->userSession->getUser();
+		if (!$user) {
+			return new DataResponse(['error' => 'Nicht eingeloggt'], 401);
+		}
+
+		$result = $this->rewardService->spinWheel($user->getUID(), $token);
+		return new DataResponse($result);
+	}
+
+	public function getUserSummary(): DataResponse {
+		$user = $this->userSession->getUser();
+		if (!$user) {
+			return new DataResponse(['error' => 'Nicht eingeloggt'], 401);
+		}
+
+		$summary = $this->rewardService->getPersonalSummary($user->getUID());
+		return new DataResponse($summary);
+	}
+
+	public function getTrainings(): DataResponse {
+		$trainings = $this->rewardService->getTrainings('open');
+		return new DataResponse(['trainings' => $trainings]);
+	}
+
+	public function joinTraining(int $trainingId): DataResponse {
+		$user = $this->userSession->getUser();
+		if (!$user) {
+			return new DataResponse(['error' => 'Nicht eingeloggt'], 401);
+		}
+
+		$result = $this->rewardService->joinTraining($trainingId, $user->getUID());
+		if ($result['success']) {
+			return new DataResponse($result);
+		}
+		return new DataResponse($result, 400);
+	}
+
+	public function index(): TemplateResponse {
+		return new TemplateResponse($this->appName, 'index');
+	}
+
+	public function widget(): TemplateResponse {
+		return new TemplateResponse($this->appName, 'widget');
+	}
+
+	public function admin(): TemplateResponse {
+		return new TemplateResponse($this->appName, 'admin');
+	}
+}
