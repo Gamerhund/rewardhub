@@ -18,13 +18,15 @@ class Application extends App implements IBootstrap {
 
 	public function register(IRegistrationContext $context): void {
 		$context->registerDashboardWidget(\OCA\RewardHub\Widget\RewardWidget::class);
+		$context->registerNotifierService(\OCA\RewardHub\Notification\Notifier::class);
 
 		$context->registerService('RewardService', function ($c) {
 			return new \OCA\RewardHub\Service\RewardService(
 				$c->get('OCP\IDBConnection'),
 				$c->get('OCP\IUserSession'),
 				$c->get('OCP\IGroupManager'),
-				$c->get('OCP\IUserManager')
+				$c->get('OCP\IUserManager'),
+				$c->get('OCP\Notification\IManager')
 			);
 		});
 

@@ -8,18 +8,21 @@ use OCP\IDBConnection;
 use OCP\IGroupManager;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use OCP\Notification\IManager;
 
 class RewardService {
 	private IDBConnection $db;
 	private IUserSession $userSession;
 	private IGroupManager $groupManager;
 	private IUserManager $userManager;
+	private IManager $notificationManager;
 
-	public function __construct(IDBConnection $db, IUserSession $userSession, IGroupManager $groupManager, IUserManager $userManager) {
+	public function __construct(IDBConnection $db, IUserSession $userSession, IGroupManager $groupManager, IUserManager $userManager, IManager $notificationManager) {
 		$this->db = $db;
 		$this->userSession = $userSession;
 		$this->groupManager = $groupManager;
 		$this->userManager = $userManager;
+		$this->notificationManager = $notificationManager;
 	}
 
 	public function getDb(): IDBConnection {
@@ -92,13 +95,47 @@ class RewardService {
 	}
 
 	public function getUserBadges(string $userId): array {
+		$query = $this->db->prepare('
+			SELECT b.name, b.description, ub.earned_at
+			FROM *PREFIX*reward_user_badges ub
+			JOIN *PREFIX*reward_badges b ON b.id = ub.badge_id
+			WHERE ub.user = ?
+			ORDER BY ub.earned_at DESC
+		');
+		$result = $query->execute([$userId]);
+		$earned = [];
+		while ($row = $result->fetch()) {
+			$earned[] = [
+				'name' => $row['name'],
+				'description' => $row['description'],
+				'earnedAt' => $row['earned_at']
+			];
+		}
+		$query->closeCursor();
+
+		return $earned;
+	}
+
+	public function checkAndAwardNewBadges(string $userId): array {
 		$definitions = $this->getBadgeDefinitions();
 		$points = $this->getUserPoints($userId);
-		$earned = [];
+
+		$already = $this->db->prepare('SELECT badge_id FROM *PREFIX*reward_user_badges WHERE user = ?');
+		$result = $already->execute([$userId]);
+		$alreadyEarned = [];
+		while ($row = $result->fetch()) {
+			$alreadyEarned[(int)$row['badge_id']] = true;
+		}
+		$already->closeCursor();
+
+		$newlyEarned = [];
 
 		foreach ($definitions as $badge) {
-			$achieved = false;
+			if (isset($alreadyEarned[$badge['id']])) {
+				continue;
+			}
 
+			$achieved = false;
 			if ($badge['conditionType'] === 'points_total') {
 				$achieved = $points >= $badge['threshold'];
 			} elseif ($badge['conditionType'] === 'activity_count') {
@@ -107,15 +144,29 @@ class RewardService {
 				$achieved = $this->countUserActivitiesByReason($userId, $badge['reasonFilter'] ?? '') >= $badge['threshold'];
 			}
 
-			if ($achieved) {
-				$earned[] = [
-					'name' => $badge['name'],
-					'description' => $badge['description']
-				];
+			if (!$achieved) {
+				continue;
 			}
+
+			$insert = $this->db->prepare('INSERT INTO *PREFIX*reward_user_badges (user, badge_id, earned_at) VALUES (?, ?, ?)');
+			$insert->execute([$userId, $badge['id'], date('Y-m-d H:i:s')]);
+			$insert->closeCursor();
+
+			$this->notifyBadgeEarned($userId, $badge);
+			$newlyEarned[] = $badge['name'];
 		}
 
-		return $earned;
+		return $newlyEarned;
+	}
+
+	private function notifyBadgeEarned(string $userId, array $badge): void {
+		$notification = $this->notificationManager->createNotification();
+		$notification->setApp('rewardhub')
+			->setUser($userId)
+			->setDateTime(new \DateTime())
+			->setObject('badge', (string)$badge['id'])
+			->setSubject('badge_earned', ['name' => $badge['name'], 'description' => $badge['description'] ?? '']);
+		$this->notificationManager->notify($notification);
 	}
 
 	public function getBadgeDefinitions(): array {
@@ -193,6 +244,10 @@ class RewardService {
 		$query = $this->db->prepare('INSERT INTO *PREFIX*reward_points (user, points, reason, admin, date, comment) VALUES (?, ?, ?, ?, ?, ?)');
 		$query->execute([$userId, $points, $reason, $adminId, $date, $comment]);
 		$query->closeCursor();
+
+		if ($points > 0) {
+			$this->checkAndAwardNewBadges($userId);
+		}
 	}
 
 	public function getAllUsersWithStats(): array {
