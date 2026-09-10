@@ -2,7 +2,7 @@
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPLv3-blue.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/Version-1.3.1-green.svg)](appinfo/info.xml)
-[![Nextcloud](https://img.shields.io/badge/Nextcloud-33--38-0082C9.svg)](https://nextcloud.com)
+[![Nextcloud](https://img.shields.io/badge/Nextcloud-33--34-0082C9.svg)](https://nextcloud.com)
 
 Gamification für Nextcloud – Punkte, Ränge, Glücksrad und Belohnungen für dein Team.
 
@@ -23,6 +23,14 @@ Gamification für Nextcloud – Punkte, Ränge, Glücksrad und Belohnungen für 
 ---
 
 ## 🚀 Installation
+
+**Über den App Store** (sobald veröffentlicht): Administration → Apps → RewardHub suchen → Herunterladen und aktivieren.
+
+**Manuell** (z. B. für Tests vor der Veröffentlichung):
+
+1. Ordner `rewardhub` nach `custom_apps/` auf dem Nextcloud-Server kopieren
+2. `occ app:enable rewardhub`
+3. Unter **Administration → RewardHub** Ränge, Belohnungen, Glücksrad und Abzeichen einrichten
 
 ---
 

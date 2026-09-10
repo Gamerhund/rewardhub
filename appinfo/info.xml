@@ -24,7 +24,7 @@
         <type>pgsql</type>
     </database>
     <dependencies>
-        <nextcloud min-version="33" max-version="38"/>
+        <nextcloud min-version="33" max-version="34"/>
     </dependencies>
     <settings>
         <admin-section>OCA\RewardHub\Settings\Section</admin-section>
