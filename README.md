@@ -24,10 +24,6 @@ Gamification für Nextcloud – Punkte, Ränge, Glücksrad und Belohnungen für 
 
 ## 🚀 Installation
 
-1. Ordner `rewardhub` nach `custom_apps/` auf dem Nextcloud-Server kopieren
-2. `occ app:enable rewardhub`
-3. Unter **Administration → RewardHub** Ränge, Belohnungen, Glücksrad und Abzeichen einrichten
-
 ---
 
 ## ⚙️ Konfiguration
