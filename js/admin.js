@@ -135,7 +135,7 @@ async function loadUsers() {
 					<div class="rewardhub-admin-leaderboard-rank">#${index + 1}</div>
 					<div class="rewardhub-admin-leaderboard-user">${u.displayName}</div>
 					<div class="rewardhub-admin-leaderboard-points">${u.points} P</div>
-					<button type="button" class="rewardhub-eye-toggle" data-uid="${u.uid}">${u.hidden ? 'Ausgeblendet – einblenden' : 'Sichtbar – ausblenden'}</button>
+					<button type="button" class="rewardhub-eye-toggle" data-uid="${u.uid}">${u.hidden ? 'Einblenden' : 'Ausblenden'}</button>
 				`;
 				leaderboardContainer.appendChild(entryItem);
 			});
@@ -662,26 +662,23 @@ async function loadTrainings() {
 			list.innerHTML = '';
 			data.trainings.forEach(t => {
 				const item = document.createElement('div');
-				item.className = 'rewardhub-admin-reward-item';
-				item.style.cssText = 'flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 12px;';
+				item.className = 'rewardhub-training-item';
 
 				const partNames = t.participants.map(p => p.user).join(', ') || 'Keine Teilnehmer';
 				const isCompleted = t.status === 'completed';
 
 				item.innerHTML = `
-					<div style="display: flex; justify-content: space-between; width: 100%; align-items: center;">
-						<div>
+					<div class="rewardhub-training-header">
+						<div class="rewardhub-training-title">
 							<strong>${t.title}</strong>
-							<span style="margin-left: 8px; font-size: 12px; color: var(--color-text-maxcontrast);">
-								(${t.points} P gesamt | Max: ${t.max_participants} TN | Modus: ${t.distribution})
-							</span>
-							${t.calendar_event_id ? `<span style="font-size: 11px; margin-left: 6px; background: rgba(0,0,0,0.1); padding: 2px 6px; border-radius: 8px;">ID: ${t.calendar_event_id}</span>` : ''}
+							<span class="rewardhub-training-meta">(${t.points} P gesamt | Max: ${t.max_participants} TN | Modus: ${t.distribution})</span>
+							${t.calendar_event_id ? `<span class="rewardhub-training-event-id">ID: ${t.calendar_event_id}</span>` : ''}
 						</div>
-						<span style="font-weight: 600; font-size: 12px; color: ${isCompleted ? '#10b981' : '#f59e0b'};">
-							${isCompleted ? '✓ Abgeschlossen' : 'Offen'}
+						<span class="rewardhub-training-status" style="color: ${isCompleted ? '#10b981' : '#f59e0b'};">
+							${isCompleted ? 'Abgeschlossen' : 'Offen'}
 						</span>
 					</div>
-					<div style="font-size: 12px; color: var(--color-text-maxcontrast);">
+					<div class="rewardhub-training-participants">
 						Teilnehmer (${t.current_participants}/${t.max_participants}): ${partNames}
 					</div>
 					<div style="display: flex; gap: 8px; margin-top: 4px;">

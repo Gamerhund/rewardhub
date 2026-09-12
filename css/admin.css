@@ -69,6 +69,8 @@
 .rewardhub-form-group input[type="number"],
 .rewardhub-form-group select,
 .rewardhub-form-group textarea {
+	width: 100%;
+	box-sizing: border-box;
 	padding: 10px 12px;
 	border: 1px solid var(--color-border);
 	border-radius: var(--border-radius);
@@ -187,6 +189,7 @@
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
+	gap: 12px;
 	padding: 12px;
 	border-bottom: 1px solid var(--color-border);
 }
@@ -199,16 +202,24 @@
 	font-weight: bold;
 	color: var(--color-primary);
 	width: 40px;
+	flex-shrink: 0;
 }
 
 .rewardhub-admin-leaderboard-user {
 	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 	color: var(--color-main-text);
 }
 
 .rewardhub-admin-leaderboard-points {
 	font-weight: bold;
 	color: var(--color-primary);
+	flex-shrink: 0;
+	min-width: 50px;
+	text-align: right;
 }
 
 .rewardhub-admin-leaderboard-actions {
@@ -241,6 +252,7 @@
 	cursor: pointer;
 	font-size: 12px;
 	white-space: nowrap;
+	flex-shrink: 0;
 }
 
 .rewardhub-user-hidden {
@@ -333,6 +345,55 @@
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
+}
+
+.rewardhub-training-item {
+	padding: 12px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius);
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.rewardhub-training-header {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: center;
+	gap: 8px;
+}
+
+.rewardhub-training-title {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.rewardhub-training-meta {
+	font-size: 12px;
+	color: var(--color-text-maxcontrast);
+}
+
+.rewardhub-training-event-id {
+	font-size: 11px;
+	background: rgba(0, 0, 0, 0.1);
+	padding: 2px 6px;
+	border-radius: 8px;
+	white-space: nowrap;
+}
+
+.rewardhub-training-status {
+	font-weight: 600;
+	font-size: 12px;
+	white-space: nowrap;
+	flex-shrink: 0;
+}
+
+.rewardhub-training-participants {
+	font-size: 12px;
+	color: var(--color-text-maxcontrast);
 }
 
 .rewardhub-level-row input {
