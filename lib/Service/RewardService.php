@@ -366,8 +366,59 @@ class RewardService {
 		}
 
 		$this->awardPoints($userId, -$pointsNeeded, 'Belohnung eingelöst: ' . $reward['reward'], 'System');
+		$this->notifyRedemption($userId, $reward['reward'], $pointsNeeded);
 
 		return ['success' => true, 'reward' => $reward['reward'], 'points' => $pointsNeeded];
+	}
+
+	private function notifyRedemption(string $userId, string $rewardName, int $points): void {
+		$user = $this->userManager->get($userId);
+		$displayName = $user ? $user->getDisplayName() : $userId;
+
+		$selfNotification = $this->notificationManager->createNotification();
+		$selfNotification->setApp('rewardhub')
+			->setUser($userId)
+			->setDateTime(new \DateTime())
+			->setObject('redemption', $userId . '-' . time())
+			->setSubject('reward_redeemed_self', ['reward' => $rewardName, 'points' => $points]);
+		$this->notificationManager->notify($selfNotification);
+
+		$adminGroup = $this->groupManager->get('admin');
+		if (!$adminGroup) {
+			return;
+		}
+
+		$adminNotification = $this->notificationManager->createNotification();
+		$adminNotification->setApp('rewardhub')
+			->setDateTime(new \DateTime())
+			->setObject('redemption', $userId . '-' . time())
+			->setSubject('reward_redeemed_admin', ['user' => $displayName, 'reward' => $rewardName, 'points' => $points]);
+
+		foreach ($adminGroup->getUsers() as $admin) {
+			if ($admin->getUID() === $userId) {
+				continue;
+			}
+			$adminNotification->setUser($admin->getUID());
+			$this->notificationManager->notify($adminNotification);
+		}
+	}
+
+	public function getRecentRedemptions(int $limit = 20): array {
+		$query = $this->db->prepare("SELECT * FROM *PREFIX*reward_points WHERE reason LIKE 'Belohnung eingelöst:%' ORDER BY date DESC LIMIT " . $limit);
+		$result = $query->execute([]);
+		$redemptions = [];
+		while ($row = $result->fetch()) {
+			$user = $this->userManager->get($row['user']);
+			$redemptions[] = [
+				'user' => $user ? $user->getDisplayName() : $row['user'],
+				'reward' => trim(str_replace('Belohnung eingelöst:', '', $row['reason'])),
+				'points' => abs((int)$row['points']),
+				'date' => $row['date']
+			];
+		}
+		$query->closeCursor();
+
+		return $redemptions;
 	}
 
 	public function getWheelStatus(string $userId): array {

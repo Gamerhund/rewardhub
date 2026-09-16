@@ -47,6 +47,7 @@ style('rewardhub', 'widget');
 	<div id="rewardhub-wheel-modal" class="rewardhub-modal" style="display: none;">
 		<div class="rewardhub-modal-overlay"></div>
 		<div class="rewardhub-modal-dialog">
+			<canvas id="rewardhub-confetti-canvas"></canvas>
 			<button class="rewardhub-modal-close" id="rewardhub-wheel-modal-close">&times;</button>
 			<div class="rewardhub-modal-header">
 				<h3>Glücksrad drehen</h3>

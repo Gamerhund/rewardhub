@@ -69,6 +69,7 @@ function setupWidget(container) {
 			<div id="rewardhub-wheel-modal" class="rewardhub-modal" style="display: none;">
 				<div class="rewardhub-modal-overlay"></div>
 				<div class="rewardhub-modal-dialog">
+					<canvas id="rewardhub-confetti-canvas"></canvas>
 					<button class="rewardhub-modal-close" id="rewardhub-wheel-modal-close">&times;</button>
 					<div class="rewardhub-modal-header">
 						<h3>Glücksrad</h3>
@@ -456,6 +457,7 @@ async function executeSpin() {
 				}
 				if (msg) msg.textContent = winText;
 
+				launchConfetti();
 				loadWidgetData();
 			}
 		}
@@ -466,6 +468,75 @@ async function executeSpin() {
 		if (msg) msg.textContent = 'Netzwerkfehler beim Drehen.';
 		checkSpinButtonState();
 	}
+}
+
+function launchConfetti() {
+	const canvas = document.getElementById('rewardhub-confetti-canvas');
+	if (!canvas) return;
+
+	const dialog = canvas.closest('.rewardhub-modal-dialog');
+	const width = dialog ? dialog.clientWidth : 400;
+	const height = dialog ? dialog.clientHeight : 400;
+	canvas.width = width;
+	canvas.height = height;
+
+	const ctx = canvas.getContext('2d');
+	const colors = ['#0082c9', '#46ba61', '#e9322d', '#f0a000', '#8b5cf6'];
+	const particleCount = 90;
+	const gravity = 0.16;
+	const particles = [];
+
+	for (let i = 0; i < particleCount; i++) {
+		particles.push({
+			x: width / 2,
+			y: height * 0.35,
+			vx: (Math.random() - 0.5) * 9,
+			vy: (Math.random() * -7) - 2,
+			size: 5 + Math.random() * 5,
+			color: colors[Math.floor(Math.random() * colors.length)],
+			rotation: Math.random() * 360,
+			rotationSpeed: (Math.random() - 0.5) * 14,
+			shape: Math.random() > 0.5 ? 'rect' : 'circle'
+		});
+	}
+
+	const durationMs = 2200;
+	const startTime = performance.now();
+
+	function frame(time) {
+		const elapsed = time - startTime;
+		const progress = Math.min(1, elapsed / durationMs);
+		ctx.clearRect(0, 0, width, height);
+
+		particles.forEach(p => {
+			p.vy += gravity;
+			p.x += p.vx;
+			p.y += p.vy;
+			p.rotation += p.rotationSpeed;
+
+			ctx.save();
+			ctx.globalAlpha = 1 - progress;
+			ctx.translate(p.x, p.y);
+			ctx.rotate((p.rotation * Math.PI) / 180);
+			ctx.fillStyle = p.color;
+			if (p.shape === 'rect') {
+				ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+			} else {
+				ctx.beginPath();
+				ctx.arc(0, 0, p.size / 2, 0, 2 * Math.PI);
+				ctx.fill();
+			}
+			ctx.restore();
+		});
+
+		if (progress < 1) {
+			requestAnimationFrame(frame);
+		} else {
+			ctx.clearRect(0, 0, width, height);
+		}
+	}
+
+	requestAnimationFrame(frame);
 }
 
 async function loadRewardsShop() {

@@ -211,5 +211,12 @@ style('rewardhub', 'admin');
 				</div>
 			</form>
 		</div>
+
+		<div class="rewardhub-admin-section">
+			<h2>Letzte Einlösungen</h2>
+			<p class="rewardhub-section-desc">Wer hat was zuletzt gegen Punkte eingetauscht – als Nachweis, ohne extra nachfragen zu müssen.</p>
+			<div id="rewardhub-admin-redemptions" class="rewardhub-admin-redemptions-list">
+			</div>
+		</div>
 	</div>
 </div>

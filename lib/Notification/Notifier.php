@@ -46,6 +46,22 @@ class Notifier implements INotifier {
 			return $notification;
 		}
 
+		if ($notification->getSubject() === 'reward_redeemed_self') {
+			$params = $notification->getSubjectParameters();
+			$notification->setParsedSubject(
+				$l->t('Du hast "%1$s" eingelöst (-%2$s Punkte)', [$params['reward'] ?? '', $params['points'] ?? 0])
+			);
+			return $notification;
+		}
+
+		if ($notification->getSubject() === 'reward_redeemed_admin') {
+			$params = $notification->getSubjectParameters();
+			$notification->setParsedSubject(
+				$l->t('%1$s hat "%2$s" eingelöst (-%3$s Punkte)', [$params['user'] ?? '', $params['reward'] ?? '', $params['points'] ?? 0])
+			);
+			return $notification;
+		}
+
 		throw new UnknownNotificationException();
 	}
 }

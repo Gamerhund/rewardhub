@@ -190,4 +190,11 @@ class AdminController extends Controller {
 		$this->rewardService->deleteBadge($id);
 		return new DataResponse(['success' => true]);
 	}
+
+	public function getRedemptions(): DataResponse {
+		if (!$this->checkAdmin()) {
+			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+		}
+		return new DataResponse(['redemptions' => $this->rewardService->getRecentRedemptions()]);
+	}
 }

@@ -74,10 +74,47 @@ async function loadAdminData() {
 			loadLevels(),
 			loadWheelPrizes(),
 			loadTrainings(),
-			loadBadges()
+			loadBadges(),
+			loadRedemptions()
 		]);
 	} catch (error) {
 		console.error('Fehler beim Laden der Admin-Daten:', error);
+	}
+}
+
+async function loadRedemptions() {
+	try {
+		const response = await rhFetch(OC.generateUrl('/apps/rewardhub/admin/redemptions'));
+		const data = await response.json();
+
+		const list = document.getElementById('rewardhub-admin-redemptions');
+		if (!list || !data.redemptions) {
+			return;
+		}
+
+		if (data.redemptions.length === 0) {
+			list.innerHTML = '<span style="font-size: 13px; color: var(--color-text-maxcontrast);">Noch keine Einlösungen.</span>';
+			return;
+		}
+
+		list.innerHTML = '';
+		data.redemptions.forEach(r => {
+			const item = document.createElement('div');
+			item.className = 'rewardhub-admin-redemption-item';
+			item.innerHTML = `
+				<div class="rewardhub-admin-redemption-info">
+					<strong>${r.user}</strong>
+					<span class="rewardhub-admin-redemption-reward">${r.reward}</span>
+				</div>
+				<div class="rewardhub-admin-redemption-meta">
+					<span>-${r.points} P</span>
+					<span class="rewardhub-admin-redemption-date">${r.date}</span>
+				</div>
+			`;
+			list.appendChild(item);
+		});
+	} catch (error) {
+		console.error('Fehler beim Laden der Einlösungen:', error);
 	}
 }
 

@@ -178,6 +178,11 @@ return [
 			'name' => 'Admin#deleteBadge',
 			'url' => '/admin/badges/{id}',
 			'verb' => 'DELETE'
+		],
+		[
+			'name' => 'Admin#getRedemptions',
+			'url' => '/admin/redemptions',
+			'verb' => 'GET'
 		]
 	]
 ];
