@@ -25,6 +25,10 @@
 	color: var(--color-main-text);
 }
 
+#rewardhub-widget[data-seasonal-theme="easter"] .rewardhub-widget-header { border-color: #9aab70; }
+#rewardhub-widget[data-seasonal-theme="halloween"] .rewardhub-widget-header { border-color: #b65b2b; }
+#rewardhub-widget[data-seasonal-theme="christmas"] .rewardhub-widget-header { border-color: #8f3e43; }
+
 .rewardhub-widget-user-points {
 	font-size: 13px;
 	font-weight: 600;
@@ -246,6 +250,7 @@
 	position: relative;
 	width: 320px;
 	height: 320px;
+	max-width: 100%;
 	margin: 0 auto 16px;
 	display: flex;
 	align-items: center;
@@ -264,8 +269,16 @@
 }
 
 #rewardhub-canvas-wheel {
+	display: block;
+	width: 100%;
+	height: 100%;
 	border-radius: 50%;
 	box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+}
+
+#rewardhub-confetti-canvas {
+	display: block;
+	max-width: 100%;
 }
 
 .rewardhub-wheel-controls {
@@ -363,3 +376,14 @@
 	color: var(--color-text-maxcontrast);
 	font-size: 13px;
 }
+
+#rewardhub-widget[data-seasonal-theme="easter"] { --rh-season-accent: #6b8e23; }
+#rewardhub-widget[data-seasonal-theme="halloween"] { --rh-season-accent: #b45309; }
+#rewardhub-widget[data-seasonal-theme="christmas"] { --rh-season-accent: #b91c1c; }
+#rewardhub-widget[data-seasonal-theme="silvester"] { --rh-season-accent: #9a3412; }
+#rewardhub-widget[data-seasonal-theme="newyear"] { --rh-season-accent: #1d4ed8; }
+#rewardhub-widget[data-seasonal-theme="spring"] { --rh-season-accent: #15803d; }
+#rewardhub-widget[data-seasonal-theme="summer"] { --rh-season-accent: #0369a1; }
+#rewardhub-widget[data-seasonal-theme="autumn"] { --rh-season-accent: #b45309; }
+#rewardhub-widget[data-seasonal-theme="winter"] { --rh-season-accent: #1d4ed8; }
+#rewardhub-widget[data-seasonal-theme] .rewardhub-widget-header { border-color: var(--rh-season-accent); }

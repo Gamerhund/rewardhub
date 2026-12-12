@@ -3,7 +3,15 @@ function rhFetch(url, options = {}) {
 	return fetch(url, options);
 }
 
+function escapeHtml(value) {
+	return window.RewardHubDomain.escapeHtml(value);
+}
+
+let personalTrainings = [];
+
 document.addEventListener('DOMContentLoaded', function() {
+	const sort = document.getElementById('rewardhub-personal-trainings-sort');
+	if (sort) sort.addEventListener('change', renderPersonalTrainings);
 	loadPersonalData();
 });
 
@@ -53,10 +61,10 @@ async function loadSummary() {
 				lastCard.innerHTML = `
 					<div style="display: flex; justify-content: space-between; align-items: center;">
 						<span style="font-weight: 700; font-size: 18px; color: var(--color-primary);">+${lr.points} Punkte</span>
-						<span style="font-size: 12px; color: var(--color-text-maxcontrast);">${formatDate(lr.date)}</span>
+						<span style="font-size: 12px; color: var(--color-text-maxcontrast);">${escapeHtml(formatDate(lr.date))}</span>
 					</div>
-					<div style="font-weight: 500; font-size: 14px; margin-top: 4px; color: var(--color-main-text);">${lr.reason}</div>
-					${lr.comment ? `<div style="font-size: 12px; color: var(--color-text-maxcontrast); margin-top: 4px; font-style: italic;">"${lr.comment}"</div>` : ''}
+					<div style="font-weight: 500; font-size: 14px; margin-top: 4px; color: var(--color-main-text);">${escapeHtml(lr.reason)}</div>
+					${lr.comment ? `<div style="font-size: 12px; color: var(--color-text-maxcontrast); margin-top: 4px; font-style: italic;">"${escapeHtml(lr.comment)}"</div>` : ''}
 				`;
 			} else {
 				lastCard.innerHTML = '<div style="color: var(--color-text-maxcontrast); font-size: 13px;">Bisher noch keine Punkte erhalten.</div>';
@@ -70,7 +78,7 @@ async function loadSummary() {
 				data.badges.forEach(badge => {
 					const el = document.createElement('div');
 					el.className = 'rewardhub-badge';
-					el.innerHTML = `<strong>${badge.name}</strong><span class="rewardhub-badge-description">${badge.description || ''}</span>`;
+				el.innerHTML = `<strong>${escapeHtml(badge.name)}</strong><span class="rewardhub-badge-description">${escapeHtml(badge.description || '')}</span>`;
 					badgesContainer.appendChild(el);
 				});
 			} else {
@@ -89,7 +97,7 @@ async function loadSummary() {
 
 					card.innerHTML = `
 						<div class="rewardhub-reward-points">${reward.points} P</div>
-						<div class="rewardhub-reward-name">${reward.reward}</div>
+						<div class="rewardhub-reward-name">${escapeHtml(reward.reward)}</div>
 						<button class="rewardhub-button ${canAfford ? 'rewardhub-button-primary' : 'rewardhub-button-secondary'}" 
 							${canAfford ? '' : 'disabled'} 
 							style="margin-top: 10px; width: 100%; font-size: 12px; padding: 6px;">
@@ -116,8 +124,8 @@ async function loadSummary() {
 					row.className = 'rewardhub-activity';
 					row.innerHTML = `
 						<div>
-							<div class="rewardhub-activity-reason">${act.reason}</div>
-							<div class="rewardhub-activity-date">${formatDate(act.date)}</div>
+							<div class="rewardhub-activity-reason">${escapeHtml(act.reason)}</div>
+							<div class="rewardhub-activity-date">${escapeHtml(formatDate(act.date))}</div>
 						</div>
 						<div class="rewardhub-activity-points" style="color: ${act.points >= 0 ? '#10b981' : '#ef4444'};">
 							${act.points > 0 ? '+' : ''}${act.points} P
@@ -141,57 +149,49 @@ async function loadPersonalTrainings() {
 
 	try {
 		const res = await rhFetch(OC.generateUrl('/apps/rewardhub/trainings'));
+		if (!res.ok) throw new Error('HTTP ' + res.status);
 		const data = await res.json();
-
-		if (data.trainings && data.trainings.length > 0) {
-			container.innerHTML = '';
-			data.trainings.forEach(t => {
-				const card = document.createElement('div');
-				card.className = 'rewardhub-admin-reward-item';
-				card.style.cssText = 'flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 10px;';
-
-				const user = (window.OC && OC.getCurrentUser) ? OC.getCurrentUser().uid : '';
-				const isJoined = t.participants && t.participants.some(p => p.user === user);
-				const isFull = t.current_participants >= t.max_participants;
-
-				let buttonText = 'Teilnehmen';
-				let buttonDisabled = false;
-				if (isJoined) {
-					buttonText = '✓ Bereits angemeldet';
-					buttonDisabled = true;
-				} else if (isFull) {
-					buttonText = 'Voll belegt';
-					buttonDisabled = true;
-				}
-
-				card.innerHTML = `
-					<div style="display: flex; justify-content: space-between; width: 100%; align-items: center;">
-						<strong>${t.title}</strong>
-						<span style="font-weight: 700; color: var(--color-primary);">${t.points} Punkte</span>
-					</div>
-					<div style="font-size: 12px; color: var(--color-text-maxcontrast);">
-						Freie Plätze: ${t.current_participants} von ${t.max_participants} belegt
-						${t.calendar_event_id ? `| Termin-ID: ${t.calendar_event_id}` : ''}
-					</div>
-					<button class="rewardhub-button rewardhub-button-primary rewardhub-btn-join" 
-						${buttonDisabled ? 'disabled' : ''} 
-						style="padding: 6px 14px; font-size: 12px; margin-top: 4px;">
-						${buttonText}
-					</button>
-				`;
-
-				if (!buttonDisabled) {
-					card.querySelector('.rewardhub-btn-join').addEventListener('click', () => joinTraining(t.id, t.title));
-				}
-
-				container.appendChild(card);
-			});
-		} else {
-			container.innerHTML = '<div style="color: var(--color-text-maxcontrast); font-size: 13px;">Aktuell keine offenen Schulungen oder Termine.</div>';
-		}
+		personalTrainings = Array.isArray(data.trainings) ? data.trainings : [];
+		renderPersonalTrainings();
 	} catch (e) {
 		container.innerHTML = '<div style="color: var(--color-text-maxcontrast); font-size: 13px;">Schulungen konnten nicht geladen werden.</div>';
 	}
+}
+
+function renderPersonalTrainings() {
+	const container = document.getElementById('rewardhub-personal-trainings');
+	if (!container) return;
+	if (personalTrainings.length === 0) {
+		container.innerHTML = '<div style="color: var(--color-text-maxcontrast); font-size: 13px;">Aktuell keine offenen Schulungen oder Termine.</div>';
+		return;
+	}
+	const order = document.getElementById('rewardhub-personal-trainings-sort')?.value || 'newest';
+	const user = (window.OC && OC.getCurrentUser) ? OC.getCurrentUser().uid : '';
+	container.innerHTML = '';
+	window.RewardHubDomain.sortTrainings(personalTrainings, order).forEach(training => {
+		const card = document.createElement('div');
+		card.className = 'rewardhub-admin-reward-item';
+		card.style.cssText = 'flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 10px;';
+		const isJoined = Array.isArray(training.participants) && training.participants.some(participant => participant.user === user);
+		const isFull = Number(training.current_participants) >= Number(training.max_participants);
+		const disabled = isJoined || isFull;
+		const buttonText = isJoined ? 'Bereits angemeldet' : (isFull ? 'Voll belegt' : 'Teilnehmen');
+		card.innerHTML = `
+			<div style="display: flex; justify-content: space-between; width: 100%; align-items: center;">
+				<strong>${escapeHtml(training.title)}</strong>
+				<span style="font-weight: 700; color: var(--color-primary);">${escapeHtml(training.points)} Punkte</span>
+			</div>
+			<div style="font-size: 12px; color: var(--color-text-maxcontrast);">
+				Belegte Plätze: ${escapeHtml(training.current_participants)} von ${escapeHtml(training.max_participants)}
+				${training.calendar_event_id ? `| Termin-ID: ${escapeHtml(training.calendar_event_id)}` : ''}
+			</div>
+			<button class="rewardhub-button rewardhub-button-primary rewardhub-btn-join" ${disabled ? 'disabled' : ''} style="padding: 6px 14px; font-size: 12px; margin-top: 4px;">
+				${buttonText}
+			</button>
+		`;
+		if (!disabled) card.querySelector('.rewardhub-btn-join').addEventListener('click', () => joinTraining(training.id, training.title));
+		container.appendChild(card);
+	});
 }
 
 async function joinTraining(id, title) {
@@ -241,7 +241,7 @@ async function redeemReward(rewardId, rewardName, pointsCost) {
 
 function formatDate(dateString) {
 	if (!dateString) return '-';
-	const date = new Date(dateString);
+	const date = new Date(String(dateString).replace(' ', 'T'));
 	if (isNaN(date.getTime())) return dateString;
 	return date.toLocaleDateString('de-DE', {
 		day: '2-digit',

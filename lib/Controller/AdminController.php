@@ -11,6 +11,7 @@ use OCP\IRequest;
 use OCP\IUserSession;
 
 class AdminController extends Controller {
+	private const SEASONAL_THEMES = ['spring', 'summer', 'autumn', 'winter', 'easter', 'halloween', 'christmas', 'silvester', 'newyear'];
 	private RewardService $rewardService;
 	private IUserSession $userSession;
 
@@ -37,7 +38,9 @@ class AdminController extends Controller {
 			'leaderboard_enabled' => $this->rewardService->getConfig('leaderboard_enabled', '1'),
 			'wheel_enabled' => $this->rewardService->getConfig('wheel_enabled', '1'),
 			'wheel_min_points' => $this->rewardService->getConfig('wheel_min_points', '100'),
-			'wheel_cooldown_hours' => $this->rewardService->getConfig('wheel_cooldown_hours', '24')
+			'wheel_cooldown_hours' => $this->rewardService->getConfig('wheel_cooldown_hours', '24'),
+			'seasonal_design_enabled' => $this->rewardService->getConfig('seasonal_design_enabled', '1'),
+			'seasonal_themes' => $this->rewardService->getSeasonalThemes()
 		];
 		return new DataResponse($config);
 	}
@@ -45,6 +48,33 @@ class AdminController extends Controller {
 	public function setConfig(string $key, string $value): DataResponse {
 		if (!$this->checkAdmin()) {
 			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+		}
+		if ($key === 'seasonal_themes') {
+			$submittedThemes = json_decode($value, true);
+			if (!is_array($submittedThemes)) {
+				return new DataResponse(['error' => 'Ungültige saisonale Design-Einstellungen'], 400);
+			}
+			$themes = [];
+			foreach (self::SEASONAL_THEMES as $theme) {
+				$enabled = $submittedThemes[$theme] ?? true;
+				if (!is_bool($enabled) && !in_array($enabled, [0, 1, '0', '1'], true)) {
+					return new DataResponse(['error' => 'Ungültiger Wert für Design-Thema: ' . $theme], 400);
+				}
+				$themes[$theme] = in_array($enabled, [true, 1, '1'], true);
+			}
+			$value = json_encode($themes, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+		}
+
+		$booleanKeys = ['leaderboard_enabled', 'wheel_enabled', 'seasonal_design_enabled'];
+		$numberKeys = ['wheel_min_points', 'wheel_cooldown_hours'];
+		if (!in_array($key, array_merge($booleanKeys, $numberKeys, ['seasonal_themes']), true)) {
+			return new DataResponse(['error' => 'Unbekannte Einstellung'], 400);
+		}
+		if (in_array($key, $booleanKeys, true) && !in_array($value, ['0', '1'], true)) {
+			return new DataResponse(['error' => 'Ungültiger Einstellungswert'], 400);
+		}
+		if (in_array($key, $numberKeys, true) && (!ctype_digit($value) || (int)$value > 1000000)) {
+			return new DataResponse(['error' => 'Ungültiger Zahlenwert'], 400);
 		}
 		$this->rewardService->setConfig($key, $value);
 		return new DataResponse(['success' => true]);
@@ -196,5 +226,44 @@ class AdminController extends Controller {
 			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
 		}
 		return new DataResponse(['redemptions' => $this->rewardService->getRecentRedemptions()]);
+	}
+
+	public function getSeasonalEvents(): DataResponse {
+		if (!$this->checkAdmin()) {
+			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+		}
+		return new DataResponse([
+			'events' => $this->rewardService->getSeasonalEventsForAdmin(),
+			'claims' => $this->rewardService->getPendingSeasonalClaims()
+		]);
+	}
+
+	public function createSeasonalEvent(string $season, string $title, int $points, ?string $description = null, int $doorNumber = 0): DataResponse {
+		if (!$this->checkAdmin()) {
+			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+		}
+		$user = $this->userSession->getUser();
+		$result = $this->rewardService->createSeasonalEvent($season, $doorNumber, $title, $description ?? '', $points, $user->getUID());
+		return new DataResponse($result, $result['success'] ? 200 : 400);
+	}
+
+	public function deleteSeasonalEvent(int $eventId): DataResponse {
+		if (!$this->checkAdmin()) {
+			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+		}
+		$result = $this->rewardService->deleteSeasonalEvent($eventId);
+		return new DataResponse($result, $result['success'] ? 200 : 400);
+	}
+
+	public function reviewSeasonalClaim(int $claimId, string $decision): DataResponse {
+		if (!$this->checkAdmin()) {
+			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+		}
+		if (!in_array($decision, ['approve', 'reject'], true)) {
+			return new DataResponse(['error' => 'Ungültige Prüfentscheidung'], 400);
+		}
+		$user = $this->userSession->getUser();
+		$result = $this->rewardService->reviewSeasonalClaim($claimId, $decision === 'approve', $user->getUID());
+		return new DataResponse($result, $result['success'] ? 200 : 400);
 	}
 }

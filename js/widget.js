@@ -3,6 +3,10 @@ function rhFetch(url, options = {}) {
 	return fetch(url, options);
 }
 
+function escapeHtml(value) {
+	return window.RewardHubDomain.escapeHtml(value);
+}
+
 let widgetState = {
 	currentUser: (window.OC && OC.getCurrentUser) ? OC.getCurrentUser().uid : '',
 	userPoints: 0,
@@ -213,9 +217,9 @@ async function loadLeaderboard() {
 				const rankClass = `rank-${entry.rank}`;
 
 				row.innerHTML = `
-					<span class="rewardhub-widget-rank-num ${rankClass}">${rankBadge}</span>
-					<span class="rewardhub-widget-rank-user" title="${entry.user}">${entry.user}</span>
-					<span class="rewardhub-widget-rank-points">${entry.points} P</span>
+					<span class="rewardhub-widget-rank-num ${rankClass}">${escapeHtml(rankBadge)}</span>
+					<span class="rewardhub-widget-rank-user" title="${escapeHtml(entry.user)}">${escapeHtml(entry.user)}</span>
+					<span class="rewardhub-widget-rank-points">${escapeHtml(entry.points)} P</span>
 				`;
 				container.appendChild(row);
 			});
@@ -325,19 +329,19 @@ function renderWheel() {
 	const canvas = document.getElementById('rewardhub-canvas-wheel');
 	if (!canvas) return;
 	const ctx = canvas.getContext('2d');
-	const prizes = (widgetState.wheelStatus && widgetState.wheelStatus.prizes && widgetState.wheelStatus.prizes.length > 0)
-		? widgetState.wheelStatus.prizes
-		: [
-			{ name: '10 Punkte' },
-			{ name: 'Kaffee' },
-			{ name: 'Snack' },
-			{ name: '20 Punkte' },
-			{ name: 'Feierabend' },
-			{ name: 'Wunschlied' }
-		];
+        const prizes = (widgetState.wheelStatus && widgetState.wheelStatus.prizes) || [];
+		if (prizes.length === 0) {
+			ctx.clearRect(0, 0, canvas.width, canvas.height);
+			ctx.fillStyle = '#737373';
+			ctx.font = '16px sans-serif';
+			ctx.textAlign = 'center';
+			ctx.fillText('Keine Preise', canvas.width / 2, canvas.height / 2);
+			return;
+		}
 
 	const numSlices = prizes.length;
-	const arc = (2 * Math.PI) / numSlices;
+        const weights = prizes.map(prize => Math.max(1, Number(prize.weight) || 1));
+        const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
 	const centerX = canvas.width / 2;
 	const centerY = canvas.height / 2;
 	const radius = centerX - 8;
@@ -348,8 +352,10 @@ function renderWheel() {
 	ctx.translate(centerX, centerY);
 	ctx.rotate(widgetState.wheelAngle);
 
+        let passedWeight = 0;
 	for (let i = 0; i < numSlices; i++) {
-		const angle = i * arc;
+                const angle = (passedWeight / totalWeight) * 2 * Math.PI;
+                const arc = (weights[i] / totalWeight) * 2 * Math.PI;
 		ctx.beginPath();
 		ctx.fillStyle = sliceColors[i % sliceColors.length];
 		ctx.moveTo(0, 0);
@@ -370,6 +376,7 @@ function renderWheel() {
 		const label = prizes[i].name.length > 15 ? prizes[i].name.substring(0, 14) + '…' : prizes[i].name;
 		ctx.fillText(label, radius - 20, 5);
 		ctx.restore();
+                passedWeight += weights[i];
 	}
 
 	ctx.restore();
@@ -425,8 +432,10 @@ async function executeSpin() {
 		}
 
 		const numSlices = prizes.length;
-		const arc = (2 * Math.PI) / numSlices;
-		const sliceCenterAngle = targetIndex * arc + arc / 2;
+                const weights = prizes.map(prize => Math.max(1, Number(prize.weight) || 1));
+                const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
+                const priorWeight = weights.slice(0, targetIndex).reduce((sum, weight) => sum + weight, 0);
+                const sliceCenterAngle = ((priorWeight + weights[targetIndex] / 2) / totalWeight) * 2 * Math.PI;
 		const targetCanvasAngle = (3 * Math.PI / 2) - sliceCenterAngle;
 
 		const currentNormalized = widgetState.wheelAngle % (2 * Math.PI);
@@ -556,10 +565,10 @@ async function loadRewardsShop() {
 
 				card.innerHTML = `
 					<div>
-						<div class="rewardhub-reward-title">${reward.reward}</div>
-						<div class="rewardhub-reward-cost">${reward.points} Punkte erforderlich</div>
+						<div class="rewardhub-reward-title">${escapeHtml(reward.reward)}</div>
+						<div class="rewardhub-reward-cost">${escapeHtml(reward.points)} Punkte erforderlich</div>
 					</div>
-					<button class="rewardhub-btn-redeem" ${canAfford ? '' : 'disabled'} data-id="${reward.id}">
+					<button class="rewardhub-btn-redeem" ${canAfford ? '' : 'disabled'} data-id="${escapeHtml(reward.id)}">
 						${canAfford ? 'Einlösen' : 'Zu wenig P'}
 					</button>
 				`;

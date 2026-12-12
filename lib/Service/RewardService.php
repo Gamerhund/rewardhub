@@ -11,6 +11,13 @@ use OCP\IUserSession;
 use OCP\Notification\IManager;
 
 class RewardService {
+	private const SEASONAL_THEMES = ['spring', 'summer', 'autumn', 'winter', 'easter', 'halloween', 'christmas', 'silvester', 'newyear'];
+	private const CALENDAR_DOORS = ['christmas' => 23, 'easter' => 4, 'halloween' => 8];
+	private const SEASON_LABELS = [
+		'spring' => 'Frühling', 'summer' => 'Sommer', 'autumn' => 'Herbst', 'winter' => 'Winter',
+		'easter' => 'Ostern', 'halloween' => 'Halloween', 'christmas' => 'Weihnachten',
+		'silvester' => 'Silvester', 'newyear' => 'Neujahr'
+	];
 	private IDBConnection $db;
 	private IUserSession $userSession;
 	private IGroupManager $groupManager;
@@ -582,6 +589,16 @@ class RewardService {
 		return $row['config_value'] ?? $default;
 	}
 
+	public function getSeasonalThemes(): array {
+		$stored = json_decode($this->getConfig('seasonal_themes', '{}'), true);
+		$themes = [];
+		foreach (self::SEASONAL_THEMES as $theme) {
+			$value = is_array($stored) && array_key_exists($theme, $stored) ? $stored[$theme] : true;
+			$themes[$theme] = in_array($value, [true, 1, '1'], true);
+		}
+		return $themes;
+	}
+
 	public function setConfig(string $key, string $value): void {
 		$check = $this->db->prepare('SELECT COUNT(*) as count FROM *PREFIX*reward_config WHERE config_key = ?');
 		$result = $check->execute([$key]);
@@ -869,6 +886,299 @@ class RewardService {
 		$query = $this->db->prepare('DELETE FROM *PREFIX*reward_trainings WHERE id = ?');
 		$query->execute([$trainingId]);
 		$query->closeCursor();
+	}
+
+	public function getSeasonalEventsForUser(string $userId): array {
+		$query = $this->db->prepare('SELECT e.*, c.status AS claim_status FROM *PREFIX*reward_seasonal_events e LEFT JOIN *PREFIX*reward_seasonal_claims c ON c.event_id = e.id AND c.user = ? WHERE e.enabled = 1 ORDER BY e.season ASC, e.door_number ASC, e.created_at ASC');
+		$result = $query->execute([$userId]);
+		$events = [];
+		$today = (new \DateTimeImmutable('today'))->format('Y-m-d');
+		while ($row = $result->fetch()) {
+			$season = (string)$row['season'];
+			$doorNumber = (int)$row['door_number'];
+			$window = $this->getSeasonalWindow($season, $doorNumber);
+			$opensOn = $window['opens_on'] ?? '';
+			$closesOn = $window['closes_on'] ?? '';
+			$events[] = [
+				'id' => (int)$row['id'],
+				'season' => $season,
+				'season_label' => self::SEASON_LABELS[$season] ?? $season,
+				'door_number' => $doorNumber,
+				'title' => $row['title'],
+				'description' => $row['description'] ?? '',
+				'points' => (int)$row['points'],
+				'opens_on' => $opensOn,
+				'closes_on' => $closesOn,
+				'is_open' => $opensOn !== '' && $today >= $opensOn && $today <= $closesOn,
+				'claim_status' => $row['claim_status'] ?? ''
+			];
+		}
+		$query->closeCursor();
+
+		return $events;
+	}
+
+	public function getSeasonalEventsForAdmin(): array {
+		$query = $this->db->prepare('SELECT * FROM *PREFIX*reward_seasonal_events ORDER BY season ASC, door_number ASC, created_at DESC');
+		$result = $query->execute([]);
+		$events = [];
+		while ($row = $result->fetch()) {
+			$window = $this->getSeasonalWindow((string)$row['season'], (int)$row['door_number']);
+			$countQuery = $this->db->prepare('SELECT COUNT(*) AS count FROM *PREFIX*reward_seasonal_claims WHERE event_id = ? AND status = ?');
+			$countResult = $countQuery->execute([(int)$row['id'], 'pending']);
+			$pending = (int)($countResult->fetch()['count'] ?? 0);
+			$countQuery->closeCursor();
+			$events[] = [
+				'id' => (int)$row['id'],
+				'season' => $row['season'],
+				'season_label' => self::SEASON_LABELS[$row['season']] ?? $row['season'],
+				'door_number' => (int)$row['door_number'],
+				'title' => $row['title'],
+				'description' => $row['description'] ?? '',
+				'points' => (int)$row['points'],
+				'opens_on' => $window['opens_on'] ?? '',
+				'enabled' => (bool)$row['enabled'],
+				'pending_claims' => $pending
+			];
+		}
+		$query->closeCursor();
+
+		return $events;
+	}
+
+	public function getPendingSeasonalClaims(): array {
+		$query = $this->db->prepare('SELECT c.id, c.user, c.claimed_at, e.season, e.door_number, e.title, e.points FROM *PREFIX*reward_seasonal_claims c JOIN *PREFIX*reward_seasonal_events e ON e.id = c.event_id WHERE c.status = ? ORDER BY c.claimed_at DESC');
+		$result = $query->execute(['pending']);
+		$claims = [];
+		while ($row = $result->fetch()) {
+			$user = $this->userManager->get($row['user']);
+			$season = (string)$row['season'];
+			$claims[] = [
+				'id' => (int)$row['id'],
+				'user' => $user ? $user->getDisplayName() : $row['user'],
+				'season' => $season,
+				'season_label' => self::SEASON_LABELS[$season] ?? $season,
+				'door_number' => (int)$row['door_number'],
+				'title' => $row['title'],
+				'points' => (int)$row['points'],
+				'claimed_at' => $row['claimed_at']
+			];
+		}
+		$query->closeCursor();
+
+		return $claims;
+	}
+
+	public function createSeasonalEvent(string $season, int $doorNumber, string $title, string $description, int $points, string $adminId): array {
+		$title = trim($title);
+		$description = trim($description);
+		if (!in_array($season, self::SEASONAL_THEMES, true)) {
+			return ['success' => false, 'error' => 'Unbekannte Saison'];
+		}
+		if ($title === '' || mb_strlen($title, 'UTF-8') > 128 || mb_strlen($description, 'UTF-8') > 2000) {
+			return ['success' => false, 'error' => 'Titel fehlt oder Titel/Beschreibung ist zu lang'];
+		}
+		if ($points < 1 || $points > 100000 || $doorNumber < 0) {
+			return ['success' => false, 'error' => 'Ungültige Punkte- oder Türchenzahl'];
+		}
+
+		$doorCount = self::CALENDAR_DOORS[$season] ?? 0;
+		if ($doorCount === 0 && $doorNumber !== 0) {
+			return ['success' => false, 'error' => 'Für diese Saison gibt es keine Türchen'];
+		}
+		if ($doorCount > 0) {
+			if ($doorNumber > $doorCount) {
+				return ['success' => false, 'error' => 'Türchennummer liegt außerhalb des Kalenders'];
+			}
+			$occupiedQuery = $this->db->prepare('SELECT door_number FROM *PREFIX*reward_seasonal_events WHERE season = ? AND door_number > 0 AND enabled = 1');
+			$occupiedResult = $occupiedQuery->execute([$season]);
+			$occupied = [];
+			while ($row = $occupiedResult->fetch()) {
+				$occupied[] = (int)$row['door_number'];
+			}
+			$occupiedQuery->closeCursor();
+			if ($doorNumber === 0) {
+				$available = array_values(array_diff(range(1, $doorCount), $occupied));
+				if ($available === []) {
+					return ['success' => false, 'error' => 'Alle Türchen dieser Saison sind bereits belegt'];
+				}
+				$doorNumber = $available[random_int(0, count($available) - 1)];
+			} elseif (in_array($doorNumber, $occupied, true)) {
+				return ['success' => false, 'error' => 'Dieses Türchen ist bereits belegt'];
+			}
+		}
+
+		$createdAt = date('Y-m-d H:i:s');
+		$query = $this->db->prepare('INSERT INTO *PREFIX*reward_seasonal_events (season, door_number, title, description, points, enabled, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+		$query->execute([$season, $doorNumber, $title, $description, $points, 1, $adminId, $createdAt]);
+		$id = (int)$this->db->lastInsertId('*PREFIX*reward_seasonal_events');
+		$query->closeCursor();
+
+		return ['success' => true, 'id' => $id, 'door_number' => $doorNumber];
+	}
+
+	public function claimSeasonalEvent(int $eventId, string $userId): array {
+		$query = $this->db->prepare('SELECT * FROM *PREFIX*reward_seasonal_events WHERE id = ? AND enabled = 1');
+		$result = $query->execute([$eventId]);
+		$event = $result->fetch();
+		$query->closeCursor();
+		if (!$event) {
+			return ['success' => false, 'error' => 'Saisonaktion nicht gefunden'];
+		}
+
+		$window = $this->getSeasonalWindow((string)$event['season'], (int)$event['door_number']);
+		$today = (new \DateTimeImmutable('today'))->format('Y-m-d');
+		if (!$window || $today < $window['opens_on'] || $today > $window['closes_on']) {
+			return ['success' => false, 'error' => 'Diese Saisonaktion ist derzeit nicht freigeschaltet'];
+		}
+
+		$existingQuery = $this->db->prepare('SELECT id, status FROM *PREFIX*reward_seasonal_claims WHERE event_id = ? AND user = ?');
+		$existingResult = $existingQuery->execute([$eventId, $userId]);
+		$existing = $existingResult->fetch();
+		$existingQuery->closeCursor();
+		if ($existing && $existing['status'] !== 'rejected') {
+			return ['success' => false, 'error' => $existing['status'] === 'approved' ? 'Punkte wurden bereits gutgeschrieben' : 'Einreichung wartet bereits auf Prüfung'];
+		}
+
+		$claimedAt = date('Y-m-d H:i:s');
+		if ($existing) {
+			$update = $this->db->prepare('UPDATE *PREFIX*reward_seasonal_claims SET status = ?, claimed_at = ?, reviewed_at = NULL, reviewed_by = NULL WHERE id = ? AND status = ?');
+			$update->execute(['pending', $claimedAt, (int)$existing['id'], 'rejected']);
+			$update->closeCursor();
+		} else {
+			$insert = $this->db->prepare('INSERT INTO *PREFIX*reward_seasonal_claims (event_id, user, status, claimed_at, reviewed_at, reviewed_by) VALUES (?, ?, ?, ?, NULL, NULL)');
+			try {
+				$insert->execute([$eventId, $userId, 'pending', $claimedAt]);
+			} catch (\Throwable $e) {
+				$insert->closeCursor();
+				return ['success' => false, 'error' => 'Einreichung ist bereits vorhanden'];
+			}
+			$insert->closeCursor();
+		}
+
+		return ['success' => true, 'message' => 'Erledigt gemeldet. Die Punkte werden nach Prüfung gutgeschrieben.'];
+	}
+
+	public function reviewSeasonalClaim(int $claimId, bool $approve, string $adminId): array {
+		$this->db->beginTransaction();
+		try {
+			$query = $this->db->prepare('SELECT c.*, e.title, e.points, e.season, e.door_number FROM *PREFIX*reward_seasonal_claims c JOIN *PREFIX*reward_seasonal_events e ON e.id = c.event_id WHERE c.id = ?');
+			$result = $query->execute([$claimId]);
+			$claim = $result->fetch();
+			$query->closeCursor();
+			if (!$claim || $claim['status'] !== 'pending') {
+				$this->db->rollBack();
+				return ['success' => false, 'error' => 'Einreichung ist nicht mehr offen'];
+			}
+
+			$status = $approve ? 'approved' : 'rejected';
+			$update = $this->db->prepare('UPDATE *PREFIX*reward_seasonal_claims SET status = ?, reviewed_at = ?, reviewed_by = ? WHERE id = ? AND status = ?');
+			$updated = $update->execute([$status, date('Y-m-d H:i:s'), $adminId, $claimId, 'pending']);
+			$affectedRows = $updated->rowCount();
+			$update->closeCursor();
+			if ($affectedRows !== 1) {
+				$this->db->rollBack();
+				return ['success' => false, 'error' => 'Einreichung wurde bereits geprüft'];
+			}
+
+			if ($approve) {
+				$door = (int)$claim['door_number'];
+				$reason = 'Saisonaktion: ' . $claim['title'];
+				$comment = $door > 0 ? 'Türchen ' . $door : self::SEASON_LABELS[$claim['season']] ?? $claim['season'];
+				$this->awardPoints($claim['user'], (int)$claim['points'], $reason, $adminId, $comment);
+			}
+
+			$this->db->commit();
+			return ['success' => true, 'message' => $approve ? 'Punkte wurden gutgeschrieben.' : 'Einreichung wurde abgelehnt.'];
+		} catch (\Throwable $e) {
+			$this->db->rollBack();
+			throw $e;
+		}
+	}
+
+	public function deleteSeasonalEvent(int $eventId): array {
+		$countQuery = $this->db->prepare('SELECT COUNT(*) AS count FROM *PREFIX*reward_seasonal_claims WHERE event_id = ?');
+		$countResult = $countQuery->execute([$eventId]);
+		$hasClaims = (int)($countResult->fetch()['count'] ?? 0) > 0;
+		$countQuery->closeCursor();
+
+		if ($hasClaims) {
+			$query = $this->db->prepare('UPDATE *PREFIX*reward_seasonal_events SET enabled = 0 WHERE id = ?');
+			$query->execute([$eventId]);
+			$query->closeCursor();
+			return ['success' => true, 'message' => 'Aktion wurde archiviert, damit Einreichungen erhalten bleiben.'];
+		}
+
+		$query = $this->db->prepare('DELETE FROM *PREFIX*reward_seasonal_events WHERE id = ?');
+		$query->execute([$eventId]);
+		$query->closeCursor();
+		return ['success' => true, 'message' => 'Aktion wurde gelöscht.'];
+	}
+
+	private function getSeasonalWindow(string $season, int $doorNumber = 0): ?array {
+		$today = new \DateTimeImmutable('today');
+		$timezone = $today->getTimezone();
+		$year = (int)$today->format('Y');
+		$month = (int)$today->format('n');
+		$doorCount = self::CALENDAR_DOORS[$season] ?? 0;
+		if ($doorNumber > 0 && $doorCount > 0) {
+			if ($doorNumber > $doorCount) {
+				return null;
+			}
+			if ($season === 'christmas') {
+				$start = new \DateTimeImmutable(sprintf('%04d-12-%02d', $year, $doorNumber), $timezone);
+				$end = new \DateTimeImmutable(sprintf('%04d-12-26', $year), $timezone);
+			} elseif ($season === 'halloween') {
+				$start = (new \DateTimeImmutable(sprintf('%04d-10-24', $year), $timezone))->modify('+' . ($doorNumber - 1) . ' days');
+				$end = new \DateTimeImmutable(sprintf('%04d-11-01', $year), $timezone);
+			} else {
+				$easter = $this->getEasterSunday($year, $timezone);
+				$start = $easter->modify(($doorNumber - 3) . ' days');
+				$end = $easter->modify('+1 day');
+			}
+		} else {
+			switch ($season) {
+			case 'spring': $start = new \DateTimeImmutable(sprintf('%04d-03-01', $year), $timezone); $end = new \DateTimeImmutable(sprintf('%04d-05-31', $year), $timezone); break;
+			case 'summer': $start = new \DateTimeImmutable(sprintf('%04d-06-01', $year), $timezone); $end = new \DateTimeImmutable(sprintf('%04d-08-31', $year), $timezone); break;
+			case 'autumn': $start = new \DateTimeImmutable(sprintf('%04d-09-01', $year), $timezone); $end = new \DateTimeImmutable(sprintf('%04d-11-30', $year), $timezone); break;
+			case 'winter':
+				$startYear = $month <= 2 ? $year - 1 : $year;
+				$start = new \DateTimeImmutable(sprintf('%04d-12-01', $startYear), $timezone);
+				$end = new \DateTimeImmutable(sprintf('%04d-03-01', $startYear + 1), $timezone)->modify('-1 day');
+				break;
+			case 'christmas': $start = new \DateTimeImmutable(sprintf('%04d-12-01', $year), $timezone); $end = new \DateTimeImmutable(sprintf('%04d-12-26', $year), $timezone); break;
+			case 'silvester': $start = new \DateTimeImmutable(sprintf('%04d-12-27', $year), $timezone); $end = new \DateTimeImmutable(sprintf('%04d-12-31', $year), $timezone); break;
+			case 'newyear': $start = new \DateTimeImmutable(sprintf('%04d-01-01', $year), $timezone); $end = new \DateTimeImmutable(sprintf('%04d-01-07', $year), $timezone); break;
+			case 'halloween': $start = new \DateTimeImmutable(sprintf('%04d-10-24', $year), $timezone); $end = new \DateTimeImmutable(sprintf('%04d-11-01', $year), $timezone); break;
+			case 'easter':
+				$easter = $this->getEasterSunday($year, $timezone);
+				$start = $easter->modify('-2 days');
+				$end = $easter->modify('+1 day');
+				break;
+			default: return null;
+			}
+		}
+
+		return ['opens_on' => $start->format('Y-m-d'), 'closes_on' => $end->format('Y-m-d')];
+	}
+
+	private function getEasterSunday(int $year, \DateTimeZone $timezone): \DateTimeImmutable {
+		$a = $year % 19;
+		$b = intdiv($year, 100);
+		$c = $year % 100;
+		$d = intdiv($b, 4);
+		$e = $b % 4;
+		$f = intdiv($b + 8, 25);
+		$g = intdiv($b - $f + 1, 3);
+		$h = (19 * $a + $b - $d - $g + 15) % 30;
+		$i = intdiv($c, 4);
+		$k = $c % 4;
+		$l = (32 + 2 * $e + 2 * $i - $h - $k) % 7;
+		$m = intdiv($a + 11 * $h + 22 * $l, 451);
+		$value = $h + $l - 7 * $m + 114;
+		$month = intdiv($value, 31);
+		$day = ($value % 31) + 1;
+		return new \DateTimeImmutable(sprintf('%04d-%02d-%02d', $year, $month, $day), $timezone);
 	}
 
 	public function getPersonalSummary(string $userId): array {

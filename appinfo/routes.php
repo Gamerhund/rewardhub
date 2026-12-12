@@ -105,6 +105,11 @@ return [
 			'verb' => 'GET'
 		],
 		[
+			'name' => 'Rewards#getSeasonalDesign',
+			'url' => '/design/seasonal',
+			'verb' => 'GET'
+		],
+		[
 			'name' => 'Rewards#getTrainings',
 			'url' => '/trainings',
 			'verb' => 'GET'
@@ -183,6 +188,36 @@ return [
 			'name' => 'Admin#getRedemptions',
 			'url' => '/admin/redemptions',
 			'verb' => 'GET'
+		],
+		[
+			'name' => 'Rewards#getSeasonalEvents',
+			'url' => '/seasonal/events',
+			'verb' => 'GET'
+		],
+		[
+			'name' => 'Rewards#claimSeasonalEvent',
+			'url' => '/seasonal/events/{eventId}/claim',
+			'verb' => 'POST'
+		],
+		[
+			'name' => 'Admin#getSeasonalEvents',
+			'url' => '/admin/seasonal-events',
+			'verb' => 'GET'
+		],
+		[
+			'name' => 'Admin#createSeasonalEvent',
+			'url' => '/admin/seasonal-events',
+			'verb' => 'POST'
+		],
+		[
+			'name' => 'Admin#deleteSeasonalEvent',
+			'url' => '/admin/seasonal-events/{eventId}',
+			'verb' => 'DELETE'
+		],
+		[
+			'name' => 'Admin#reviewSeasonalClaim',
+			'url' => '/admin/seasonal-claims/{claimId}/review',
+			'verb' => 'POST'
 		]
 	]
 ];

@@ -11,8 +11,10 @@
         * Rangliste für gesunden Wettbewerb
         * Glücksrad für zusätzliche Motivation
         * Dashboard-Widget für schnellen Überblick
+        * Saisonale Aufgaben und Kalender mit prüfbaren Punkte-Einreichungen
+        * Automatische Feiertags- und Jahreszeiten-Designs mit Admin-Schaltern
     </description>
-    <version>1.4.0</version>
+    <version>1.6.0</version>
     <licence>AGPL</licence>
     <author>Gamerhund</author>
     <namespace>RewardHub</namespace>

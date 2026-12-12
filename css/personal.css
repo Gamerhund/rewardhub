@@ -8,6 +8,10 @@
 	margin-bottom: 30px;
 }
 
+#rewardhub-personal[data-seasonal-theme="easter"] .rewardhub-personal-header { padding-bottom: 16px; border-bottom: 3px solid #9aab70; }
+#rewardhub-personal[data-seasonal-theme="halloween"] .rewardhub-personal-header { padding-bottom: 16px; border-bottom: 3px solid #b65b2b; }
+#rewardhub-personal[data-seasonal-theme="christmas"] .rewardhub-personal-header { padding-bottom: 16px; border-bottom: 3px solid #8f3e43; }
+
 .rewardhub-personal-header h1 {
 	margin: 0 0 8px 0;
 	color: var(--color-main-text);
@@ -233,3 +237,18 @@
 	opacity: 0.5;
 	cursor: not-allowed;
 }
+
+.rewardhub-personal[data-seasonal-theme] { --rh-season-accent: var(--color-primary); }
+#rewardhub-personal[data-seasonal-theme="easter"] { --rh-season-accent: #6b8e23; }
+#rewardhub-personal[data-seasonal-theme="halloween"] { --rh-season-accent: #b45309; }
+#rewardhub-personal[data-seasonal-theme="christmas"] { --rh-season-accent: #b91c1c; }
+#rewardhub-personal[data-seasonal-theme="silvester"] { --rh-season-accent: #9a3412; }
+#rewardhub-personal[data-seasonal-theme="newyear"] { --rh-season-accent: #1d4ed8; }
+#rewardhub-personal[data-seasonal-theme="spring"] { --rh-season-accent: #15803d; }
+#rewardhub-personal[data-seasonal-theme="summer"] { --rh-season-accent: #0369a1; }
+#rewardhub-personal[data-seasonal-theme="autumn"] { --rh-season-accent: #b45309; }
+#rewardhub-personal[data-seasonal-theme="winter"] { --rh-season-accent: #1d4ed8; }
+#rewardhub-personal[data-seasonal-theme] .rewardhub-personal-header { padding-bottom: 16px; border-bottom: 3px solid var(--rh-season-accent); }
+.rewardhub-personal .rewardhub-sort-control { margin-bottom: 14px; }
+.rewardhub-personal .rewardhub-sort-control { display: inline-flex; align-items: center; gap: 8px; color: var(--color-text-maxcontrast); font-size: 13px; }
+.rewardhub-personal .rewardhub-sort-select { min-width: 165px; padding: 6px 9px; border: 1px solid var(--color-border); border-radius: var(--border-radius); background: var(--color-main-background); color: var(--color-main-text); }

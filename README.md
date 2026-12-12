@@ -1,7 +1,7 @@
 # 🏆 RewardHub
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPLv3-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-1.3.1-green.svg)](appinfo/info.xml)
+[![Version](https://img.shields.io/badge/Version-1.6.0-green.svg)](appinfo/info.xml)
 [![Nextcloud](https://img.shields.io/badge/Nextcloud-33--34-0082C9.svg)](https://nextcloud.com)
 
 Gamification für Nextcloud – Punkte, Ränge, Glücksrad und Belohnungen für dein Team.
@@ -19,6 +19,10 @@ Gamification für Nextcloud – Punkte, Ränge, Glücksrad und Belohnungen für 
 | **Rangliste** | Zeigt alle echten Nextcloud-Benutzer, einzelne ausblendbar |
 | **Abzeichen** | Automatisch vergeben, sobald eine Bedingung erfüllt ist – inkl. Benachrichtigung |
 | **Dashboard-Widget** | Rangliste, Glücksrad und Belohnungen auf einen Blick |
+| **Saisonales Design** | Ostern, Halloween, Weihnachten, Silvester, Neujahr und Jahreszeiten wechseln automatisch; globale und einzelne Themen lassen sich im Design-Bereich abschalten |
+| **Saisonaktionen** | Admins legen Punkte-Aufgaben und 23 Weihnachts-, 4 Oster- oder 8 Halloween-Türchen an; Türchen können nummeriert oder zufällig verteilt werden |
+| **Prüfbare Punkte-Aufgaben** | Mitarbeitende reichen erledigte Saisonaktionen ein; Admins bestätigen die Einreichung, bevor Punkte gutgeschrieben werden |
+| **Sortierung** | Ranglisten, offene Schulungen und Saisonaktionen lassen sich nach Name, Punkten, Datum oder Türchen sortieren |
 
 ---
 
@@ -30,13 +34,15 @@ Gamification für Nextcloud – Punkte, Ränge, Glücksrad und Belohnungen für 
 
 1. Ordner `rewardhub` nach `custom_apps/` auf dem Nextcloud-Server kopieren
 2. `occ app:enable rewardhub`
-3. Unter **Administration → RewardHub** Ränge, Belohnungen, Glücksrad und Abzeichen einrichten
+3. Unter **Administration → RewardHub** Ränge, Belohnungen, Glücksrad, Abzeichen und Saisonaktionen einrichten
 
 ---
 
 ## ⚙️ Konfiguration
 
-Nichts ist im Code fest hinterlegt – Ränge, Belohnungen, Glücksrad-Preise und Abzeichen-Bedingungen lassen sich komplett unter **Administration → RewardHub** anpassen, hinzufügen oder löschen.
+Ränge, Belohnungen, Glücksrad-Preise und Abzeichen-Bedingungen lassen sich unter **Administration → RewardHub** anpassen. Unter **Saisonaktionen & Kalender** legst du Aufgaben an; selbst gemeldete Aufgaben werden erst nach deiner Bestätigung vergütet. Die saisonalen Designs schalten automatisch nach Kalenderdatum um und lassen sich global oder einzeln unter **Allgemeine Einstellungen → Design** abschalten.
+
+Die Saisonkalender verwenden diese Zeiträume: Weihnachten 1.–23. Dezember (Türchen bleiben bis zum 26. Dezember geöffnet), Ostern Karfreitag bis Ostermontag (4 Türchen) und Halloween 24.–31. Oktober (8 Türchen). Jahreszeiten sowie Silvester und Neujahr erhalten jeweils eigene Designzeiträume.
 
 | Dokumentation | Für wen |
 |---|---|

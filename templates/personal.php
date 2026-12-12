@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+script('rewardhub', 'domain');
+script('rewardhub', 'seasonal');
 script('rewardhub', 'personal');
 style('rewardhub', 'personal');
 
@@ -46,6 +48,14 @@ style('rewardhub', 'personal');
 
 		<div class="rewardhub-personal-section">
 			<h2>Punkte-Möglichkeiten & Schulungen</h2>
+			<label class="rewardhub-sort-control" for="rewardhub-personal-trainings-sort">
+				Sortieren
+				<select id="rewardhub-personal-trainings-sort" class="rewardhub-sort-select">
+					<option value="newest">Neueste zuerst</option>
+					<option value="title">Titel A–Z</option>
+					<option value="points_desc">Punkte absteigend</option>
+				</select>
+			</label>
 			<div id="rewardhub-personal-trainings" class="rewardhub-trainings-list">
 				<div style="color: var(--color-text-maxcontrast); font-size: 13px;">Wird geladen...</div>
 			</div>

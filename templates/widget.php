@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+script('rewardhub', 'domain');
+script('rewardhub', 'seasonal');
 script('rewardhub', 'widget');
 style('rewardhub', 'widget');
 

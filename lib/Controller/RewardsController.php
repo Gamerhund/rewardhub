@@ -137,6 +137,30 @@ class RewardsController extends Controller {
 		return new DataResponse($summary);
 	}
 
+	public function getSeasonalDesign(): DataResponse {
+		return new DataResponse([
+			'enabled' => $this->rewardService->getConfig('seasonal_design_enabled', '1') === '1',
+			'themes' => $this->rewardService->getSeasonalThemes()
+		]);
+	}
+
+	public function getSeasonalEvents(): DataResponse {
+		$user = $this->userSession->getUser();
+		if (!$user) {
+			return new DataResponse(['error' => 'Nicht eingeloggt'], 401);
+		}
+		return new DataResponse(['events' => $this->rewardService->getSeasonalEventsForUser($user->getUID())]);
+	}
+
+	public function claimSeasonalEvent(int $eventId): DataResponse {
+		$user = $this->userSession->getUser();
+		if (!$user) {
+			return new DataResponse(['error' => 'Nicht eingeloggt'], 401);
+		}
+		$result = $this->rewardService->claimSeasonalEvent($eventId, $user->getUID());
+		return new DataResponse($result, $result['success'] ? 200 : 400);
+	}
+
 	public function getTrainings(): DataResponse {
 		$trainings = $this->rewardService->getTrainings('open');
 		return new DataResponse(['trainings' => $trainings]);

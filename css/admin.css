@@ -458,3 +458,34 @@
 		flex-direction: column;
 	}
 }
+
+.rewardhub-theme-options {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+	gap: 8px 14px;
+	margin-top: 12px;
+	padding: 12px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius);
+}
+
+.rewardhub-theme-options label { display: flex; align-items: center; gap: 7px; }
+.rewardhub-seasonal-admin-list { display: grid; gap: 10px; margin: 8px 0 18px; }
+.rewardhub-seasonal-admin-item { padding: 12px; border: 1px solid var(--color-border); border-radius: var(--border-radius); background: var(--color-main-background); }
+.rewardhub-seasonal-admin-item-header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.rewardhub-seasonal-admin-meta { margin: 6px 0; color: var(--color-text-maxcontrast); font-size: 12px; }
+.rewardhub-seasonal-admin-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.rewardhub-seasonal-admin-actions button { min-height: 34px; }
+.rewardhub-seasonal-admin-item p { margin: 6px 0; white-space: pre-line; overflow-wrap: anywhere; }
+.rewardhub-admin .rewardhub-sort-control { display: inline-flex; align-items: center; gap: 8px; margin: 8px 0 12px; color: var(--color-text-maxcontrast); font-size: 13px; }
+.rewardhub-admin .rewardhub-sort-select { min-width: 165px; padding: 6px 9px; border: 1px solid var(--color-border); border-radius: var(--border-radius); background: var(--color-main-background); color: var(--color-main-text); }
+#rewardhub-admin[data-seasonal-theme] { border-top: 4px solid var(--rh-season-accent); }
+#rewardhub-admin[data-seasonal-theme="easter"] { --rh-season-accent: #6b8e23; }
+#rewardhub-admin[data-seasonal-theme="halloween"] { --rh-season-accent: #b45309; }
+#rewardhub-admin[data-seasonal-theme="christmas"] { --rh-season-accent: #b91c1c; }
+#rewardhub-admin[data-seasonal-theme="silvester"] { --rh-season-accent: #9a3412; }
+#rewardhub-admin[data-seasonal-theme="newyear"] { --rh-season-accent: #1d4ed8; }
+#rewardhub-admin[data-seasonal-theme="spring"] { --rh-season-accent: #15803d; }
+#rewardhub-admin[data-seasonal-theme="summer"] { --rh-season-accent: #0369a1; }
+#rewardhub-admin[data-seasonal-theme="autumn"] { --rh-season-accent: #b45309; }
+#rewardhub-admin[data-seasonal-theme="winter"] { --rh-season-accent: #1d4ed8; }

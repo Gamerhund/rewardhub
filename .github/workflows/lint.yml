@@ -29,6 +29,16 @@ jobs:
         run: |
           find . -name "*.js" -print0 | xargs -0 -n1 node --check
 
+  domain-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Saison- und Sortierlogik simulieren
+        run: node --test tests/*.test.js
+
   xml-validate:
     runs-on: ubuntu-latest
     steps:

@@ -3,6 +3,15 @@ function rhFetch(url, options = {}) {
 	return fetch(url, options);
 }
 
+function escapeHtml(value) {
+	return window.RewardHubDomain.escapeHtml(value);
+}
+
+let adminUsers = [];
+let adminTrainings = [];
+let adminSeasonalEvents = [];
+let adminSeasonalClaims = [];
+
 document.addEventListener('DOMContentLoaded', function() {
 	initializeAdminForms();
 	loadAdminData();
@@ -63,6 +72,17 @@ function initializeAdminForms() {
 			badgeReasonGroup.style.display = this.value === 'reason_count' ? 'block' : 'none';
 		});
 	}
+
+	const seasonalEventForm = document.getElementById('rewardhub-seasonal-event-form');
+	if (seasonalEventForm) seasonalEventForm.addEventListener('submit', handleCreateSeasonalEvent);
+	const userSort = document.getElementById('rewardhub-admin-user-sort');
+	if (userSort) userSort.addEventListener('change', renderUsers);
+	const trainingSort = document.getElementById('rewardhub-admin-trainings-sort');
+	if (trainingSort) trainingSort.addEventListener('change', renderTrainings);
+	const seasonalSort = document.getElementById('rewardhub-admin-seasonal-sort');
+	if (seasonalSort) seasonalSort.addEventListener('change', renderSeasonalAdminEvents);
+	const claimsSort = document.getElementById('rewardhub-admin-seasonal-claims-sort');
+	if (claimsSort) claimsSort.addEventListener('change', renderSeasonalClaims);
 }
 
 async function loadAdminData() {
@@ -74,6 +94,7 @@ async function loadAdminData() {
 			loadLevels(),
 			loadWheelPrizes(),
 			loadTrainings(),
+			loadSeasonalAdminData(),
 			loadBadges(),
 			loadRedemptions()
 		]);
@@ -103,12 +124,12 @@ async function loadRedemptions() {
 			item.className = 'rewardhub-admin-redemption-item';
 			item.innerHTML = `
 				<div class="rewardhub-admin-redemption-info">
-					<strong>${r.user}</strong>
-					<span class="rewardhub-admin-redemption-reward">${r.reward}</span>
+					<strong>${escapeHtml(r.user)}</strong>
+					<span class="rewardhub-admin-redemption-reward">${escapeHtml(r.reward)}</span>
 				</div>
 				<div class="rewardhub-admin-redemption-meta">
 					<span>-${r.points} P</span>
-					<span class="rewardhub-admin-redemption-date">${r.date}</span>
+					<span class="rewardhub-admin-redemption-date">${escapeHtml(r.date)}</span>
 				</div>
 			`;
 			list.appendChild(item);
@@ -133,9 +154,9 @@ async function loadRewards() {
 				rewardItem.innerHTML = `
 					<div class="rewardhub-admin-reward-info">
 						<span class="rewardhub-admin-reward-points">${reward.points} P</span>
-						<span class="rewardhub-admin-reward-name">${reward.reward}</span>
+						<span class="rewardhub-admin-reward-name">${escapeHtml(reward.reward)}</span>
 					</div>
-					<button class="rewardhub-admin-reward-delete" data-id="${reward.id}">Löschen</button>
+					<button class="rewardhub-admin-reward-delete" data-id="${escapeHtml(reward.id)}">Löschen</button>
 				`;
 				rewardsList.appendChild(rewardItem);
 			});
@@ -160,44 +181,46 @@ async function loadUsers() {
 			return;
 		}
 
-		const sorted = data.users.slice().sort((a, b) => b.points - a.points);
-
-		const leaderboardContainer = document.getElementById('rewardhub-admin-leaderboard');
-		if (leaderboardContainer) {
-			leaderboardContainer.innerHTML = '';
-			sorted.forEach((u, index) => {
-				const entryItem = document.createElement('div');
-				entryItem.className = 'rewardhub-admin-leaderboard-item' + (u.hidden ? ' rewardhub-user-hidden' : '');
-				entryItem.innerHTML = `
-					<div class="rewardhub-admin-leaderboard-rank">#${index + 1}</div>
-					<div class="rewardhub-admin-leaderboard-user">${u.displayName}</div>
-					<div class="rewardhub-admin-leaderboard-points">${u.points} P</div>
-					<button type="button" class="rewardhub-eye-toggle" data-uid="${u.uid}">${u.hidden ? 'Einblenden' : 'Ausblenden'}</button>
-				`;
-				leaderboardContainer.appendChild(entryItem);
-			});
-
-			leaderboardContainer.querySelectorAll('.rewardhub-eye-toggle').forEach(btn => {
-				btn.addEventListener('click', () => handleToggleUserVisibility(btn.dataset.uid));
-			});
-		}
-
-		const userSelect = document.getElementById('rewardhub-user');
-		if (userSelect) {
-			const previousValue = userSelect.value;
-			userSelect.innerHTML = '<option value="">Benutzer auswählen...</option>';
-			sorted.forEach(u => {
-				const option = document.createElement('option');
-				option.value = u.uid;
-				option.textContent = u.displayName + ' (' + u.points + ' P)';
-				userSelect.appendChild(option);
-			});
-			if (previousValue) {
-				userSelect.value = previousValue;
-			}
-		}
+		adminUsers = data.users;
+		renderUsers();
 	} catch (error) {
 		console.error('Fehler beim Laden der Benutzerliste:', error);
+	}
+}
+
+function renderUsers() {
+	const order = document.getElementById('rewardhub-admin-user-sort')?.value || 'points_desc';
+	const sorted = window.RewardHubDomain.sortUsers(adminUsers, order);
+	const leaderboardContainer = document.getElementById('rewardhub-admin-leaderboard');
+	if (leaderboardContainer) {
+		leaderboardContainer.innerHTML = '';
+		sorted.forEach((user, index) => {
+			const item = document.createElement('div');
+			item.className = 'rewardhub-admin-leaderboard-item' + (user.hidden ? ' rewardhub-user-hidden' : '');
+			item.innerHTML = `
+				<div class="rewardhub-admin-leaderboard-rank">#${index + 1}</div>
+				<div class="rewardhub-admin-leaderboard-user">${escapeHtml(user.displayName)}</div>
+				<div class="rewardhub-admin-leaderboard-points">${escapeHtml(user.points)} P</div>
+				<button type="button" class="rewardhub-eye-toggle" data-uid="${escapeHtml(user.uid)}">${user.hidden ? 'Einblenden' : 'Ausblenden'}</button>
+			`;
+			leaderboardContainer.appendChild(item);
+		});
+		leaderboardContainer.querySelectorAll('.rewardhub-eye-toggle').forEach(button => {
+			button.addEventListener('click', () => handleToggleUserVisibility(button.dataset.uid));
+		});
+	}
+
+	const userSelect = document.getElementById('rewardhub-user');
+	if (userSelect) {
+		const previousValue = userSelect.value;
+		userSelect.innerHTML = '<option value="">Benutzer auswählen...</option>';
+		sorted.forEach(user => {
+			const option = document.createElement('option');
+			option.value = user.uid;
+			option.textContent = user.displayName + ' (' + user.points + ' P)';
+			userSelect.appendChild(option);
+		});
+		if (previousValue) userSelect.value = previousValue;
 	}
 }
 
@@ -345,13 +368,20 @@ async function loadConfig() {
 		if (data.leaderboard_enabled !== undefined) {
 			const lb = document.getElementById('rewardhub-leaderboard-enabled');
 			const wh = document.getElementById('rewardhub-wheel-enabled');
+			const sd = document.getElementById('rewardhub-seasonal-design-enabled');
 			const th = document.getElementById('rewardhub-wheel-threshold');
 			const cd = document.getElementById('rewardhub-wheel-cooldown');
 
 			if (lb) lb.checked = data.leaderboard_enabled === '1';
 			if (wh) wh.checked = data.wheel_enabled === '1';
+			if (sd) sd.checked = data.seasonal_design_enabled === '1';
 			if (th) th.value = data.wheel_min_points;
 			if (cd) cd.value = data.wheel_cooldown_hours || 24;
+			const themes = data.seasonal_themes || {};
+			document.querySelectorAll('[data-seasonal-theme]').forEach(input => {
+				const theme = input.dataset.seasonalTheme;
+				input.checked = Object.prototype.hasOwnProperty.call(themes, theme) ? themes[theme] === true : true;
+			});
 		}
 	} catch (error) {
 		console.error('Fehler beim Laden der Konfiguration:', error);
@@ -366,8 +396,8 @@ function addLevelRow(name = '', minPoints = 0) {
 	row.className = 'rewardhub-level-row';
 	row.style.cssText = 'display: flex; gap: 12px; align-items: center; margin-bottom: 8px;';
 	row.innerHTML = `
-		<input type="text" class="rewardhub-level-name-input" value="${name}" placeholder="Rang-Name (z.B. Silber)" required style="flex: 2;">
-		<input type="number" class="rewardhub-level-points-input" value="${minPoints}" placeholder="Ab Punkte" min="0" required style="flex: 1;">
+			<input type="text" class="rewardhub-level-name-input" value="${escapeHtml(name)}" placeholder="Rang-Name (z.B. Silber)" required style="flex: 2;">
+			<input type="number" class="rewardhub-level-points-input" value="${escapeHtml(minPoints)}" placeholder="Ab Punkte" min="0" required style="flex: 1;">
 		<button type="button" class="rewardhub-admin-reward-delete rewardhub-btn-delete-level">Löschen</button>
 	`;
 
@@ -453,11 +483,11 @@ async function loadWheelPrizes() {
 				prizeItem.className = 'rewardhub-admin-prize-item';
 				prizeItem.innerHTML = `
 					<div class="rewardhub-admin-prize-info">
-						<span class="rewardhub-admin-prize-name"><strong>${prize.name}</strong></span>
-						<span class="rewardhub-admin-prize-points">${prize.points} Punkte</span>
-						<span class="rewardhub-admin-prize-weight">Gewicht: ${prize.weight}</span>
+						<span class="rewardhub-admin-prize-name"><strong>${escapeHtml(prize.name)}</strong></span>
+						<span class="rewardhub-admin-prize-points">${escapeHtml(prize.points)} Punkte</span>
+						<span class="rewardhub-admin-prize-weight">Gewicht: ${escapeHtml(prize.weight)}</span>
 					</div>
-					<button class="rewardhub-admin-prize-delete" data-id="${prize.id}">Löschen</button>
+					<button class="rewardhub-admin-prize-delete" data-id="${escapeHtml(prize.id)}">Löschen</button>
 				`;
 				prizesList.appendChild(prizeItem);
 			});
@@ -551,11 +581,11 @@ async function loadBadges() {
 				item.className = 'rewardhub-admin-badge-item';
 				item.innerHTML = `
 					<div class="rewardhub-admin-badge-info">
-						<span class="rewardhub-admin-badge-name"><strong>${badge.name}</strong></span>
-						<span class="rewardhub-admin-badge-description">${badge.description || ''}</span>
-						<span class="rewardhub-admin-badge-condition">${conditionText}</span>
+						<span class="rewardhub-admin-badge-name"><strong>${escapeHtml(badge.name)}</strong></span>
+						<span class="rewardhub-admin-badge-description">${escapeHtml(badge.description || '')}</span>
+						<span class="rewardhub-admin-badge-condition">${escapeHtml(conditionText)}</span>
 					</div>
-					<button class="rewardhub-admin-badge-delete" data-id="${badge.id}">Löschen</button>
+					<button class="rewardhub-admin-badge-delete" data-id="${escapeHtml(badge.id)}">Löschen</button>
 				`;
 				list.appendChild(item);
 			});
@@ -631,6 +661,8 @@ async function handleSaveSettings(event) {
 	const settings = {
 		leaderboard_enabled: formData.get('leaderboard_enabled') === 'on' ? '1' : '0',
 		wheel_enabled: formData.get('wheel_enabled') === 'on' ? '1' : '0',
+		seasonal_design_enabled: formData.get('seasonal_design_enabled') === 'on' ? '1' : '0',
+		seasonal_themes: JSON.stringify(Object.fromEntries(Array.from(form.querySelectorAll('[data-seasonal-theme]'), input => [input.dataset.seasonalTheme, input.checked]))),
 		wheel_min_points: formData.get('wheel_threshold'),
 		wheel_cooldown_hours: formData.get('wheel_cooldown') || '24'
 	};
@@ -695,9 +727,20 @@ async function loadTrainings() {
 		const res = await rhFetch(OC.generateUrl('/apps/rewardhub/admin/trainings'));
 		const data = await res.json();
 
-		if (data.trainings && data.trainings.length > 0) {
-			list.innerHTML = '';
-			data.trainings.forEach(t => {
+		adminTrainings = Array.isArray(data.trainings) ? data.trainings : [];
+		renderTrainings();
+	} catch (e) {
+		list.innerHTML = '<div style="color: var(--color-text-maxcontrast); font-size: 13px;">Schulungen konnten nicht geladen werden.</div>';
+	}
+}
+
+function renderTrainings() {
+	const list = document.getElementById('rewardhub-admin-trainings-list');
+	if (!list) return;
+	if (adminTrainings.length > 0) {
+		list.innerHTML = '';
+		const order = document.getElementById('rewardhub-admin-trainings-sort')?.value || 'open_first';
+		window.RewardHubDomain.sortTrainings(adminTrainings, order).forEach(t => {
 				const item = document.createElement('div');
 				item.className = 'rewardhub-training-item';
 
@@ -707,16 +750,16 @@ async function loadTrainings() {
 				item.innerHTML = `
 					<div class="rewardhub-training-header">
 						<div class="rewardhub-training-title">
-							<strong>${t.title}</strong>
-							<span class="rewardhub-training-meta">(${t.points} P gesamt | Max: ${t.max_participants} TN | Modus: ${t.distribution})</span>
-							${t.calendar_event_id ? `<span class="rewardhub-training-event-id">ID: ${t.calendar_event_id}</span>` : ''}
+							<strong>${escapeHtml(t.title)}</strong>
+							<span class="rewardhub-training-meta">(${escapeHtml(t.points)} P gesamt | Max: ${escapeHtml(t.max_participants)} TN | Modus: ${escapeHtml(t.distribution)})</span>
+							${t.calendar_event_id ? `<span class="rewardhub-training-event-id">ID: ${escapeHtml(t.calendar_event_id)}</span>` : ''}
 						</div>
 						<span class="rewardhub-training-status" style="color: ${isCompleted ? '#10b981' : '#f59e0b'};">
 							${isCompleted ? 'Abgeschlossen' : 'Offen'}
 						</span>
 					</div>
 					<div class="rewardhub-training-participants">
-						Teilnehmer (${t.current_participants}/${t.max_participants}): ${partNames}
+						Teilnehmer (${escapeHtml(t.current_participants)}/${escapeHtml(t.max_participants)}): ${escapeHtml(partNames)}
 					</div>
 					<div style="display: flex; gap: 8px; margin-top: 4px;">
 						${!isCompleted ? `<button class="rewardhub-button rewardhub-button-primary rewardhub-btn-complete-t" data-id="${t.id}" style="padding: 4px 10px; font-size: 12px;">Punkte verteilen & abschließen</button>` : ''}
@@ -735,11 +778,8 @@ async function loadTrainings() {
 
 				list.appendChild(item);
 			});
-		} else {
-			list.innerHTML = '<div style="color: var(--color-text-maxcontrast); font-size: 13px;">Keine Schulungen vorhanden.</div>';
-		}
-	} catch (e) {
-		list.innerHTML = '<div style="color: var(--color-text-maxcontrast); font-size: 13px;">Schulungen konnten nicht geladen werden.</div>';
+	} else {
+		list.innerHTML = '<div style="color: var(--color-text-maxcontrast); font-size: 13px;">Keine Schulungen vorhanden.</div>';
 	}
 }
 
@@ -780,5 +820,142 @@ async function deleteTraining(id) {
 		}
 	} catch (e) {
 		alert('Fehler bei der Anfrage');
+	}
+}
+
+async function handleCreateSeasonalEvent(event) {
+	event.preventDefault();
+	const form = event.target;
+	const values = new FormData(form);
+	const payload = {
+		season: values.get('season'),
+		doorNumber: Number.parseInt(values.get('door_number') || '0', 10),
+		title: String(values.get('title') || '').trim(),
+		description: String(values.get('description') || '').trim(),
+		points: Number.parseInt(values.get('points') || '0', 10)
+	};
+	try {
+		const response = await rhFetch(OC.generateUrl('/apps/rewardhub/admin/seasonal-events'), {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(payload)
+		});
+		const result = await response.json();
+		if (!response.ok || !result.success) throw new Error(result.error || 'Aktion konnte nicht angelegt werden');
+		const doorText = Number(result.door_number) > 0 ? ' Türchen ' + result.door_number : '';
+		alert('Saisonaktion wurde angelegt.' + doorText);
+		form.reset();
+		const doorInput = document.getElementById('rewardhub-seasonal-door');
+		if (doorInput) doorInput.value = '0';
+		await loadSeasonalAdminData();
+	} catch (error) {
+		alert('Saisonaktion konnte nicht angelegt werden (' + error.message + ')');
+	}
+}
+
+async function loadSeasonalAdminData() {
+	try {
+		const response = await rhFetch(OC.generateUrl('/apps/rewardhub/admin/seasonal-events'));
+		if (!response.ok) throw new Error('HTTP ' + response.status);
+		const data = await response.json();
+		adminSeasonalEvents = Array.isArray(data.events) ? data.events : [];
+		adminSeasonalClaims = Array.isArray(data.claims) ? data.claims : [];
+		renderSeasonalAdminEvents();
+		renderSeasonalClaims();
+	} catch (error) {
+		const events = document.getElementById('rewardhub-admin-seasonal-events');
+		const claims = document.getElementById('rewardhub-admin-seasonal-claims');
+		if (events) events.textContent = 'Saisonaktionen konnten nicht geladen werden.';
+		if (claims) claims.textContent = 'Einreichungen konnten nicht geladen werden.';
+	}
+}
+
+function renderSeasonalAdminEvents() {
+	const container = document.getElementById('rewardhub-admin-seasonal-events');
+	if (!container) return;
+	const order = document.getElementById('rewardhub-admin-seasonal-sort')?.value || 'door';
+	const events = window.RewardHubDomain.sortSeasonalEvents(adminSeasonalEvents, order);
+	container.innerHTML = '';
+	if (events.length === 0) {
+		container.textContent = 'Noch keine Saisonaktionen angelegt.';
+		return;
+	}
+	events.forEach(event => {
+		const item = document.createElement('article');
+		item.className = 'rewardhub-seasonal-admin-item';
+		const door = Number(event.door_number) > 0 ? ' · Türchen ' + event.door_number : '';
+		item.innerHTML = `
+			<div class="rewardhub-seasonal-admin-item-header">
+				<strong>${escapeHtml(event.title)}</strong>
+				<span>${escapeHtml(event.points)} P</span>
+			</div>
+			<div class="rewardhub-seasonal-admin-meta">${escapeHtml(event.season_label)}${escapeHtml(door)} · offene Einreichungen: ${escapeHtml(event.pending_claims)}</div>
+			<p>${escapeHtml(event.description)}</p>
+			<div class="rewardhub-seasonal-admin-actions"><button type="button" class="rewardhub-admin-reward-delete rewardhub-seasonal-delete" data-id="${escapeHtml(event.id)}">${event.enabled ? 'Löschen / archivieren' : 'Archiviert'}</button></div>
+		`;
+		const button = item.querySelector('.rewardhub-seasonal-delete');
+		if (event.enabled && button) button.addEventListener('click', () => deleteSeasonalEvent(event.id));
+		if (!event.enabled && button) button.disabled = true;
+		container.appendChild(item);
+	});
+}
+
+function renderSeasonalClaims() {
+	const container = document.getElementById('rewardhub-admin-seasonal-claims');
+	if (!container) return;
+	const order = document.getElementById('rewardhub-admin-seasonal-claims-sort')?.value || 'newest';
+	const claims = adminSeasonalClaims.slice().sort((a, b) => {
+		if (order === 'name') return String(a.user || '').localeCompare(String(b.user || ''), 'de', { sensitivity: 'base' });
+		if (order === 'points_desc') return Number(b.points) - Number(a.points) || String(b.claimed_at || '').localeCompare(String(a.claimed_at || ''));
+		return String(b.claimed_at || '').localeCompare(String(a.claimed_at || ''));
+	});
+	container.innerHTML = '';
+	if (claims.length === 0) {
+		container.textContent = 'Keine offenen Einreichungen.';
+		return;
+	}
+	claims.forEach(claim => {
+		const item = document.createElement('article');
+		item.className = 'rewardhub-seasonal-admin-item';
+		const door = Number(claim.door_number) > 0 ? ' · Türchen ' + claim.door_number : '';
+		item.innerHTML = `
+			<div class="rewardhub-seasonal-admin-item-header"><strong>${escapeHtml(claim.user)}</strong><span>${escapeHtml(claim.points)} P</span></div>
+			<div class="rewardhub-seasonal-admin-meta">${escapeHtml(claim.season_label)}${escapeHtml(door)} · ${escapeHtml(claim.title)} · ${escapeHtml(claim.claimed_at)}</div>
+			<div class="rewardhub-seasonal-admin-actions">
+				<button type="button" class="rewardhub-button rewardhub-button-primary" data-decision="approve" data-id="${escapeHtml(claim.id)}">Bestätigen &amp; Punkte vergeben</button>
+				<button type="button" class="rewardhub-button rewardhub-button-secondary" data-decision="reject" data-id="${escapeHtml(claim.id)}">Ablehnen</button>
+			</div>
+		`;
+		item.querySelectorAll('[data-decision]').forEach(button => {
+			button.addEventListener('click', () => reviewSeasonalClaim(button.dataset.id, button.dataset.decision));
+		});
+		container.appendChild(item);
+	});
+}
+
+async function reviewSeasonalClaim(claimId, decision) {
+	try {
+		const response = await rhFetch(OC.generateUrl('/apps/rewardhub/admin/seasonal-claims/' + encodeURIComponent(claimId) + '/review'), {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ decision })
+		});
+		const result = await response.json();
+		if (!response.ok || !result.success) throw new Error(result.error || 'Prüfung fehlgeschlagen');
+		await Promise.all([loadSeasonalAdminData(), loadUsers()]);
+	} catch (error) {
+		alert('Einreichung konnte nicht geprüft werden (' + error.message + ')');
+	}
+}
+
+async function deleteSeasonalEvent(eventId) {
+	if (!confirm('Saisonaktion löschen? Vorhandene Einreichungen werden archiviert.')) return;
+	try {
+		const response = await rhFetch(OC.generateUrl('/apps/rewardhub/admin/seasonal-events/' + encodeURIComponent(eventId)), { method: 'DELETE' });
+		const result = await response.json();
+		if (!response.ok || !result.success) throw new Error(result.error || 'Löschen fehlgeschlagen');
+		await loadSeasonalAdminData();
+	} catch (error) {
+		alert('Saisonaktion konnte nicht gelöscht werden (' + error.message + ')');
 	}
 }
