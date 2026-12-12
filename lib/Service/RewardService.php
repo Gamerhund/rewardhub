@@ -1144,7 +1144,7 @@ class RewardService {
 			case 'winter':
 				$startYear = $month <= 2 ? $year - 1 : $year;
 				$start = new \DateTimeImmutable(sprintf('%04d-12-01', $startYear), $timezone);
-				$end = new \DateTimeImmutable(sprintf('%04d-03-01', $startYear + 1), $timezone)->modify('-1 day');
+				$end = (new \DateTimeImmutable(sprintf('%04d-03-01', $startYear + 1), $timezone))->modify('-1 day');
 				break;
 			case 'christmas': $start = new \DateTimeImmutable(sprintf('%04d-12-01', $year), $timezone); $end = new \DateTimeImmutable(sprintf('%04d-12-26', $year), $timezone); break;
 			case 'silvester': $start = new \DateTimeImmutable(sprintf('%04d-12-27', $year), $timezone); $end = new \DateTimeImmutable(sprintf('%04d-12-31', $year), $timezone); break;
