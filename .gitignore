@@ -1,3 +1,6 @@
 notizen.md
 BIG_BRAIN.md
 build/
+# App-Store-Signaturschlüssel niemals committen
+*.key
+*.csr
