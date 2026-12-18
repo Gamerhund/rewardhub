@@ -57,5 +57,6 @@ class RewardWidget implements IWidget, IIconWidget {
 		\OCP\Util::addScript('rewardhub', 'seasonal');
 		\OCP\Util::addScript('rewardhub', 'widget');
 		\OCP\Util::addStyle('rewardhub', 'widget');
+		\OCP\Util::addStyle('rewardhub', 'seasonal-decor');
 	}
 }

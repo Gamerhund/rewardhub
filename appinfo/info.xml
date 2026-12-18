@@ -25,7 +25,7 @@
         * Saisonale Aufgaben und Kalender mit prüfbaren Punkte-Einreichungen
         * Automatische Feiertags- und Jahreszeiten-Designs mit Admin-Schaltern
     </description>
-    <version>1.6.2</version>
+    <version>1.7.0</version>
     <licence>agpl</licence>
     <author>Gamerhund</author>
     <namespace>RewardHub</namespace>

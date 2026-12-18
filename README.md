@@ -1,7 +1,7 @@
 # 🏆 RewardHub
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPLv3-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-1.6.2-green.svg)](appinfo/info.xml)
+[![Version](https://img.shields.io/badge/Version-1.7.0-green.svg)](appinfo/info.xml)
 [![Nextcloud](https://img.shields.io/badge/Nextcloud-33--34-0082C9.svg)](https://nextcloud.com)
 
 Gamification für Nextcloud – Punkte, Ränge, Glücksrad und Belohnungen für dein Team.

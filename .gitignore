@@ -4,3 +4,4 @@ build/
 # App-Store-Signaturschlüssel niemals committen
 *.key
 *.csr
+.rhtest/

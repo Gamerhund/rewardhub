@@ -2,6 +2,17 @@
 
 Alle nennenswerten Änderungen an RewardHub stehen hier. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.7.0] - 2026-12-18
+
+### Hinzugefügt
+- Saisonale Motive im Kopfbereich von Hauptseite, Dashboard-Widget und persönlicher Übersicht: Schneeflocken und Tannen zu Weihnachten, Osterhase und bemalte Eier zu Ostern, Kürbisse/Fledermäuse/Gespenster zu Halloween, Feuerwerk zu Silvester, Blumen im Frühling, Sonne im Sommer, fallende Blätter im Herbst, Sterne im Winter – alles eigene, einfache Vektorgrafiken, ohne externe Bilder oder Schriften
+- Dashboard-Widget und persönliche Übersicht bekommen dabei erstmals einen leichten, themenfarbenen Schein im Kopf (vorher nur ein schmaler Rand) – macht das „kleine Feld im Hauptmenü“ auf Wunsch bunter
+- Jede Ansicht zeigt eine andere, aber immer gleich bleibende Auswahl/Anordnung der Motive (kein Neu-Mischen bei jedem Laden); das Dashboard-Widget zeigt eine kleinere, dezentere Auswahl als die volle Seite
+- `prefers-reduced-motion: reduce` friert die Motive ein, statt sie zu animieren
+
+### Behoben
+- Helle Motive (Schneeflocke, Funkeln) wären auf hellem Grund unsichtbar gewesen: alle Motive bekommen jetzt einen doppelten „Sticker“-Schatten, der sie auf hellem wie dunklem Untergrund lesbar hält
+
 ## [1.6.2] - 2026-12-18
 
 ### Sicherheit

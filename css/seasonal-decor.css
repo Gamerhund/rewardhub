@@ -1,0 +1,124 @@
+/*
+ * Saisonale Motive (Schneeflocken, Tannen, Osterhasen, Kürbisse, ...) im Kopfbereich
+ * von Hauptseite, Dashboard-Widget und persönlicher Übersicht. Gemeinsame Datei, weil
+ * alle drei Seiten dieselben Regeln brauchen; befüllt wird sie von js/seasonal.js.
+ * Rein dekorativ (aria-hidden, pointer-events: none) und ohne Nutzereingaben.
+ */
+
+.rewardhub-header,
+.rewardhub-widget-header,
+.rewardhub-personal-header {
+	position: relative;
+	z-index: 0;
+}
+
+.rh-season-decor {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.rh-deco {
+	position: absolute;
+	left: var(--x, 50%);
+	top: var(--y, 50%);
+	width: var(--size, 20px);
+	height: var(--size, 20px);
+	animation-delay: var(--delay, 0s);
+	animation-duration: var(--dur, 8s);
+	animation-iteration-count: infinite;
+	animation-timing-function: ease-in-out;
+	opacity: 0.9;
+}
+
+.rh-deco svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+	/* "Sticker"-Schatten: ein dunkler und ein heller Schein zugleich, damit sowohl helle Motive
+	   (Schneeflocke, Funkeln) auf hellem Grund als auch dunkle Motive (Fledermaus) auf dunklem
+	   Grund (Nextclouds Dunkelmodus) lesbar bleiben, ohne pro Thema eigene Farben pflegen zu müssen. */
+	filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.28)) drop-shadow(0 0 2px rgba(255, 255, 255, 0.55));
+}
+
+/* Hauptseite hat schon einen farbigen Verlauf im Kopf; Widget und persönliche Übersicht nicht
+   (nur ein schmaler Rand). Ein leichter, themenfarbener Schein macht auch diese beiden "bunter",
+   wie gewünscht, ohne Nextclouds eigene Kopffarbe zu überdecken. */
+.rewardhub-widget-header .rh-season-decor,
+.rewardhub-personal-header .rh-season-decor {
+	background: linear-gradient(135deg, color-mix(in srgb, var(--rh-season-accent, var(--color-primary)) 16%, transparent) 0%, transparent 75%);
+}
+
+.rh-deco[data-mode="fall"] {
+	animation-name: rh-deco-fall;
+	animation-timing-function: linear;
+}
+
+.rh-deco[data-mode="ground"] {
+	top: auto;
+	bottom: 0;
+	transform-origin: bottom center;
+	animation-name: rh-deco-sway;
+}
+
+.rh-deco[data-mode="float"] {
+	animation-name: rh-deco-float;
+}
+
+.rh-deco[data-mode="twinkle"] {
+	animation-name: rh-deco-twinkle;
+}
+
+.rh-deco[data-mode="fly"] {
+	left: -12%;
+	animation-name: rh-deco-fly;
+	animation-timing-function: linear;
+}
+
+.rh-deco[data-mode="sun"] {
+	animation-name: rh-deco-glow;
+}
+
+@keyframes rh-deco-fall {
+	0% { transform: translateY(-20%) translateX(0); opacity: 0; }
+	12% { opacity: 0.9; }
+	88% { opacity: 0.9; }
+	100% { transform: translateY(420%) translateX(var(--drift, 0px)); opacity: 0; }
+}
+
+@keyframes rh-deco-sway {
+	0%, 100% { transform: rotate(-3deg); }
+	50% { transform: rotate(3deg) translateY(-2px); }
+}
+
+@keyframes rh-deco-float {
+	0%, 100% { transform: translate(0, 0); }
+	50% { transform: translate(var(--drift, 10px), -10px); }
+}
+
+@keyframes rh-deco-twinkle {
+	0%, 100% { opacity: 0.35; transform: scale(0.85); }
+	50% { opacity: 1; transform: scale(1.08); }
+}
+
+@keyframes rh-deco-fly {
+	0% { left: -12%; opacity: 0; }
+	10% { opacity: 0.9; }
+	90% { opacity: 0.9; }
+	100% { left: 112%; opacity: 0; }
+}
+
+@keyframes rh-deco-glow {
+	0%, 100% { transform: scale(1); filter: drop-shadow(0 0 4px rgba(255, 210, 80, 0.5)); }
+	50% { transform: scale(1.06); filter: drop-shadow(0 0 10px rgba(255, 210, 80, 0.85)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rh-deco {
+		animation: none !important;
+		opacity: 0.9 !important;
+		transform: none !important;
+	}
+}

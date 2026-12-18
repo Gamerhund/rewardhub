@@ -6,6 +6,7 @@ script('rewardhub', 'domain');
 script('rewardhub', 'seasonal');
 script('rewardhub', 'app');
 style('rewardhub', 'style');
+style('rewardhub', 'seasonal-decor');
 
 /** @var array $_ */
 ?>
