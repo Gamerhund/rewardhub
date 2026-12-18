@@ -75,6 +75,11 @@ function initializeAdminForms() {
 
 	const seasonalEventForm = document.getElementById('rewardhub-seasonal-event-form');
 	if (seasonalEventForm) seasonalEventForm.addEventListener('submit', handleCreateSeasonalEvent);
+	const bonusSeason = document.getElementById('rewardhub-seasonal-season');
+	if (bonusSeason) {
+		bonusSeason.addEventListener('change', updateBonusDayField);
+		updateBonusDayField();
+	}
 	const userSort = document.getElementById('rewardhub-admin-user-sort');
 	if (userSort) userSort.addEventListener('change', renderUsers);
 	const trainingSort = document.getElementById('rewardhub-admin-trainings-sort');
@@ -375,6 +380,9 @@ async function loadConfig() {
 			if (lb) lb.checked = data.leaderboard_enabled === '1';
 			if (wh) wh.checked = data.wheel_enabled === '1';
 			if (sd) sd.checked = data.seasonal_design_enabled === '1';
+			const bonus = document.getElementById('rewardhub-bonus-enabled');
+			if (bonus) bonus.checked = data.bonus_enabled === '1';
+			updateBonusState(data.bonus_enabled === '1');
 			if (th) th.value = data.wheel_min_points;
 			if (cd) cd.value = data.wheel_cooldown_hours || 24;
 			const themes = data.seasonal_themes || {};
@@ -662,6 +670,7 @@ async function handleSaveSettings(event) {
 		leaderboard_enabled: formData.get('leaderboard_enabled') === 'on' ? '1' : '0',
 		wheel_enabled: formData.get('wheel_enabled') === 'on' ? '1' : '0',
 		seasonal_design_enabled: formData.get('seasonal_design_enabled') === 'on' ? '1' : '0',
+		bonus_enabled: formData.get('bonus_enabled') === 'on' ? '1' : '0',
 		seasonal_themes: JSON.stringify(Object.fromEntries(Array.from(form.querySelectorAll('[data-seasonal-theme]'), input => [input.dataset.seasonalTheme, input.checked]))),
 		wheel_min_points: formData.get('wheel_threshold'),
 		wheel_cooldown_hours: formData.get('wheel_cooldown') || '24'
@@ -680,6 +689,7 @@ async function handleSaveSettings(event) {
 			}
 		}
 
+		updateBonusState(settings.bonus_enabled === '1');
 		alert('Einstellungen erfolgreich gespeichert!');
 	} catch (error) {
 		alert('Fehler beim Speichern der Einstellungen (' + error.message + ')');
@@ -823,13 +833,27 @@ async function deleteTraining(id) {
 	}
 }
 
+// Der Tag im Zeitraum ergibt nur bei Weihnachten, Ostern und Halloween Sinn.
+function updateBonusDayField() {
+	const season = document.getElementById('rewardhub-seasonal-season')?.value || 'bonus';
+	const group = document.getElementById('rewardhub-seasonal-door-group');
+	if (group) group.hidden = !['christmas', 'easter', 'halloween'].includes(season);
+}
+
+function updateBonusState(enabled) {
+	const state = document.getElementById('rewardhub-bonus-state');
+	if (!state) return;
+	state.textContent = enabled ? 'Bonus ist für Mitarbeitende eingeschaltet' : 'Bonus ist für Mitarbeitende ausgeschaltet';
+	state.classList.toggle('is-on', enabled);
+}
+
 async function handleCreateSeasonalEvent(event) {
 	event.preventDefault();
 	const form = event.target;
 	const values = new FormData(form);
 	const payload = {
-		season: values.get('season'),
-		doorNumber: Number.parseInt(values.get('door_number') || '0', 10),
+		season: values.get('season') || 'bonus',
+		doorNumber: document.getElementById('rewardhub-seasonal-door-group')?.hidden ? 0 : Number.parseInt(values.get('door_number') || '0', 10),
 		title: String(values.get('title') || '').trim(),
 		description: String(values.get('description') || '').trim(),
 		points: Number.parseInt(values.get('points') || '0', 10)
@@ -842,14 +866,15 @@ async function handleCreateSeasonalEvent(event) {
 		});
 		const result = await response.json();
 		if (!response.ok || !result.success) throw new Error(result.error || 'Aktion konnte nicht angelegt werden');
-		const doorText = Number(result.door_number) > 0 ? ' Türchen ' + result.door_number : '';
-		alert('Saisonaktion wurde angelegt.' + doorText);
+		const doorText = Number(result.door_number) > 0 ? ' (Tag ' + result.door_number + ')' : '';
+		alert('Bonus-Aufgabe wurde angelegt.' + doorText);
 		form.reset();
 		const doorInput = document.getElementById('rewardhub-seasonal-door');
 		if (doorInput) doorInput.value = '0';
+		updateBonusDayField();
 		await loadSeasonalAdminData();
 	} catch (error) {
-		alert('Saisonaktion konnte nicht angelegt werden (' + error.message + ')');
+		alert('Bonus-Aufgabe konnte nicht angelegt werden (' + error.message + ')');
 	}
 }
 
@@ -865,7 +890,7 @@ async function loadSeasonalAdminData() {
 	} catch (error) {
 		const events = document.getElementById('rewardhub-admin-seasonal-events');
 		const claims = document.getElementById('rewardhub-admin-seasonal-claims');
-		if (events) events.textContent = 'Saisonaktionen konnten nicht geladen werden.';
+		if (events) events.textContent = 'Bonus-Aufgaben konnten nicht geladen werden.';
 		if (claims) claims.textContent = 'Einreichungen konnten nicht geladen werden.';
 	}
 }
@@ -877,13 +902,13 @@ function renderSeasonalAdminEvents() {
 	const events = window.RewardHubDomain.sortSeasonalEvents(adminSeasonalEvents, order);
 	container.innerHTML = '';
 	if (events.length === 0) {
-		container.textContent = 'Noch keine Saisonaktionen angelegt.';
+		container.textContent = 'Noch keine Bonus-Aufgaben angelegt.';
 		return;
 	}
 	events.forEach(event => {
 		const item = document.createElement('article');
 		item.className = 'rewardhub-seasonal-admin-item';
-		const door = Number(event.door_number) > 0 ? ' · Türchen ' + event.door_number : '';
+		const door = Number(event.door_number) > 0 ? ' · Tag ' + event.door_number : '';
 		item.innerHTML = `
 			<div class="rewardhub-seasonal-admin-item-header">
 				<strong>${escapeHtml(event.title)}</strong>
@@ -917,7 +942,7 @@ function renderSeasonalClaims() {
 	claims.forEach(claim => {
 		const item = document.createElement('article');
 		item.className = 'rewardhub-seasonal-admin-item';
-		const door = Number(claim.door_number) > 0 ? ' · Türchen ' + claim.door_number : '';
+		const door = Number(claim.door_number) > 0 ? ' · Tag ' + claim.door_number : '';
 		item.innerHTML = `
 			<div class="rewardhub-seasonal-admin-item-header"><strong>${escapeHtml(claim.user)}</strong><span>${escapeHtml(claim.points)} P</span></div>
 			<div class="rewardhub-seasonal-admin-meta">${escapeHtml(claim.season_label)}${escapeHtml(door)} · ${escapeHtml(claim.title)} · ${escapeHtml(claim.claimed_at)}</div>
@@ -949,13 +974,13 @@ async function reviewSeasonalClaim(claimId, decision) {
 }
 
 async function deleteSeasonalEvent(eventId) {
-	if (!confirm('Saisonaktion löschen? Vorhandene Einreichungen werden archiviert.')) return;
+	if (!confirm('Bonus-Aufgabe löschen? Vorhandene Einreichungen werden archiviert.')) return;
 	try {
 		const response = await rhFetch(OC.generateUrl('/apps/rewardhub/admin/seasonal-events/' + encodeURIComponent(eventId)), { method: 'DELETE' });
 		const result = await response.json();
 		if (!response.ok || !result.success) throw new Error(result.error || 'Löschen fehlgeschlagen');
 		await loadSeasonalAdminData();
 	} catch (error) {
-		alert('Saisonaktion konnte nicht gelöscht werden (' + error.message + ')');
+		alert('Bonus-Aufgabe konnte nicht gelöscht werden (' + error.message + ')');
 	}
 }

@@ -55,6 +55,8 @@ class AdminController extends Controller {
 			'wheel_min_points' => $this->rewardService->getConfig('wheel_min_points', '100'),
 			'wheel_cooldown_hours' => $this->rewardService->getConfig('wheel_cooldown_hours', '24'),
 			'seasonal_design_enabled' => $this->rewardService->getConfig('seasonal_design_enabled', '1'),
+			// Bonus-Aufgaben sind standardmäßig aus und werden in der Administration eingeschaltet.
+			'bonus_enabled' => $this->rewardService->getConfig('bonus_enabled', '0'),
 			'seasonal_themes' => $this->rewardService->getSeasonalThemes()
 		];
 		return new DataResponse($config);
@@ -80,7 +82,7 @@ class AdminController extends Controller {
 			$value = json_encode($themes, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 		}
 
-		$booleanKeys = ['leaderboard_enabled', 'wheel_enabled', 'seasonal_design_enabled'];
+		$booleanKeys = ['leaderboard_enabled', 'wheel_enabled', 'seasonal_design_enabled', 'bonus_enabled'];
 		$numberKeys = ['wheel_min_points', 'wheel_cooldown_hours'];
 		if (!in_array($key, array_merge($booleanKeys, $numberKeys, ['seasonal_themes']), true)) {
 			return new DataResponse(['error' => 'Unbekannte Einstellung'], 400);

@@ -254,7 +254,7 @@ async function loadSeasonalEvents() {
 		renderSeasonalEvents();
 	} catch (error) {
 		const container = document.getElementById('rewardhub-seasonal-events');
-		if (container) container.textContent = 'Saisonaktionen konnten nicht geladen werden.';
+		if (container) container.textContent = 'Bonus-Aufgaben konnten nicht geladen werden.';
 	}
 }
 
@@ -275,7 +275,7 @@ function renderSeasonalEvents() {
 	sorted.forEach(event => {
 		const item = document.createElement('article');
 		item.className = 'rewardhub-seasonal-event' + (event.is_open ? '' : ' is-locked');
-		const door = Number(event.door_number) > 0 ? `<span class="rewardhub-seasonal-door">Türchen ${escapeHtml(event.door_number)}</span>` : '';
+		const door = Number(event.door_number) > 0 ? `<span class="rewardhub-seasonal-door">Tag ${escapeHtml(event.door_number)}</span>` : '';
 		let status = '';
 		let action = '';
 		if (event.claim_status === 'approved') {
@@ -292,7 +292,7 @@ function renderSeasonalEvents() {
 		item.innerHTML = `
 			<div class="rewardhub-seasonal-event-title"><strong>${escapeHtml(event.title)}</strong>${door}</div>
 			<div class="rewardhub-seasonal-event-description">${escapeHtml(event.description)}</div>
-			<div class="rewardhub-seasonal-event-meta">${escapeHtml(event.season_label)} · ${escapeHtml(event.points)} Punkte${status ? ' · ' + escapeHtml(status) : ''}</div>
+			<div class="rewardhub-seasonal-event-meta">${event.season === 'bonus' ? '' : escapeHtml(event.season_label) + ' · '}${escapeHtml(event.points)} Punkte${status ? ' · ' + escapeHtml(status) : ''}</div>
 			${action}
 		`;
 		const button = item.querySelector('.rewardhub-seasonal-claim');
@@ -309,7 +309,7 @@ async function claimSeasonalEvent(eventId) {
 		alert(result.message || 'Aufgabe wurde eingereicht.');
 		await loadSeasonalEvents();
 	} catch (error) {
-		alert('Saisonaktion konnte nicht eingereicht werden (' + error.message + ')');
+		alert('Bonus-Aufgabe konnte nicht gemeldet werden (' + error.message + ')');
 	}
 }
 

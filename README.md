@@ -1,7 +1,7 @@
 # 🏆 RewardHub
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPLv3-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-1.7.0-green.svg)](appinfo/info.xml)
+[![Version](https://img.shields.io/badge/Version-1.8.0-green.svg)](appinfo/info.xml)
 [![Nextcloud](https://img.shields.io/badge/Nextcloud-33--34-0082C9.svg)](https://nextcloud.com)
 
 Gamification für Nextcloud – Punkte, Ränge, Glücksrad und Belohnungen für dein Team.
@@ -19,10 +19,9 @@ Gamification für Nextcloud – Punkte, Ränge, Glücksrad und Belohnungen für 
 | **Rangliste** | Zeigt alle echten Nextcloud-Benutzer, einzelne ausblendbar |
 | **Abzeichen** | Automatisch vergeben, sobald eine Bedingung erfüllt ist – inkl. Benachrichtigung |
 | **Dashboard-Widget** | Rangliste, Glücksrad und Belohnungen auf einen Blick |
-| **Saisonales Design** | Ostern, Halloween, Weihnachten, Silvester, Neujahr und Jahreszeiten wechseln automatisch; globale und einzelne Themen lassen sich im Design-Bereich abschalten |
-| **Saisonaktionen** | Admins legen Punkte-Aufgaben und 23 Weihnachts-, 4 Oster- oder 8 Halloween-Türchen an; Türchen können nummeriert oder zufällig verteilt werden |
-| **Prüfbare Punkte-Aufgaben** | Mitarbeitende reichen erledigte Saisonaktionen ein; Admins bestätigen die Einreichung, bevor Punkte gutgeschrieben werden |
-| **Sortierung** | Ranglisten, offene Schulungen und Saisonaktionen lassen sich nach Name, Punkten, Datum oder Türchen sortieren |
+| **Saisonales Design** | Ostern, Halloween, Weihnachten, Silvester, Neujahr und Jahreszeiten wechseln automatisch – mit passenden Motiven (Tannen, Schneeflocken, Osterhase, Kürbisse …) und komplett eingefärbtem Dashboard-Widget; global oder einzeln abschaltbar |
+| **Bonus** (optional) | Admins legen Bonus-Aufgaben mit freiem Text an; Mitarbeitende melden sie als erledigt, Punkte gibt es erst nach Prüfung. Standardmäßig aus, einschaltbar unter **Allgemeine Einstellungen** |
+| **Sortierung** | Ranglisten, offene Schulungen und Bonus-Aufgaben lassen sich nach Name, Punkten oder Datum sortieren |
 
 ---
 
@@ -34,15 +33,15 @@ Gamification für Nextcloud – Punkte, Ränge, Glücksrad und Belohnungen für 
 
 1. Ordner `rewardhub` nach `custom_apps/` auf dem Nextcloud-Server kopieren
 2. `occ app:enable rewardhub`
-3. Unter **Administration → RewardHub** Ränge, Belohnungen, Glücksrad, Abzeichen und Saisonaktionen einrichten
+3. Unter **Administration → RewardHub** Ränge, Belohnungen, Glücksrad, Abzeichen und Bonus einrichten
 
 ---
 
 ## ⚙️ Konfiguration
 
-Ränge, Belohnungen, Glücksrad-Preise und Abzeichen-Bedingungen lassen sich unter **Administration → RewardHub** anpassen. Unter **Saisonaktionen & Kalender** legst du Aufgaben an; selbst gemeldete Aufgaben werden erst nach deiner Bestätigung vergütet. Die saisonalen Designs schalten automatisch nach Kalenderdatum um und lassen sich global oder einzeln unter **Allgemeine Einstellungen → Design** abschalten.
+Ränge, Belohnungen, Glücksrad-Preise und Abzeichen-Bedingungen lassen sich unter **Administration → RewardHub** anpassen. Unter **Bonus** legst du Aufgaben mit freiem Text an; sie erscheinen erst, wenn du **Bonus für Mitarbeitende anzeigen** einschaltest, und werden erst nach deiner Bestätigung vergütet. Die saisonalen Designs schalten automatisch nach Kalenderdatum um und lassen sich global oder einzeln unter **Allgemeine Einstellungen → Design** abschalten.
 
-Die Saisonkalender verwenden diese Zeiträume: Weihnachten 1.–23. Dezember (Türchen bleiben bis zum 26. Dezember geöffnet), Ostern Karfreitag bis Ostermontag (4 Türchen) und Halloween 24.–31. Oktober (8 Türchen). Jahreszeiten sowie Silvester und Neujahr erhalten jeweils eigene Designzeiträume.
+Bonus-Aufgaben gelten standardmäßig ganzjährig. Unter „Erweitert“ lassen sie sich auf einen Zeitraum beschränken (z. B. Weihnachten 1.–26. Dezember, Ostern Karfreitag bis Ostermontag, Halloween 24. Oktober bis 1. November) und dort auf einen bestimmten Tag legen.
 
 | Dokumentation | Für wen |
 |---|---|

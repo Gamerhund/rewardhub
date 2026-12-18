@@ -45,12 +45,12 @@ style('rewardhub', 'seasonal-decor');
 				</div>
 			</div>
 
-			<a class="rewardhub-widget-action-item rewardhub-widget-app-link" id="rewardhub-widget-app-link" href="#">
+			<a class="rewardhub-widget-action-item rewardhub-widget-app-link" id="rewardhub-widget-app-link" href="#" hidden>
 				<div class="rewardhub-action-left">
-					<span class="rewardhub-action-label">Saisonaktionen &amp; Türchen</span>
+					<span class="rewardhub-action-label">Bonus</span>
 				</div>
 				<div class="rewardhub-action-right">
-					<span class="rewardhub-rewards-badge">Öffnen →</span>
+					<span class="rewardhub-rewards-badge" id="rewardhub-widget-bonus-badge">Öffnen →</span>
 				</div>
 			</a>
 		</div>

@@ -166,29 +166,10 @@ style('rewardhub', 'admin');
 		</div>
 
 		<div class="rewardhub-admin-section">
-			<h2>Saisonaktionen &amp; Kalender</h2>
-			<p class="rewardhub-section-desc">Lege Punkteaufgaben für Jahreszeiten und Feiertage an. Türchen werden nach Datum freigeschaltet; zufällige Plätze werden auf ein freies Türchen verteilt. Punkte gibt es nach deiner Prüfung.</p>
+			<h2>Bonus</h2>
+			<p class="rewardhub-section-desc">Lege Bonus-Aufgaben mit freiem Text an. Mitarbeitende melden sie als erledigt, die Punkte gibt es erst nach deiner Prüfung. <strong id="rewardhub-bonus-state">Bonus ist für Mitarbeitende ausgeschaltet</strong> – einschalten unter „Allgemeine Einstellungen“.</p>
 			<form id="rewardhub-seasonal-event-form" class="rewardhub-form">
-				<h3>Neue Saisonaktion anlegen</h3>
-				<div class="rewardhub-form-group">
-					<label for="rewardhub-seasonal-season">Saison</label>
-					<select id="rewardhub-seasonal-season" name="season" required>
-						<option value="christmas">Weihnachten</option>
-						<option value="easter">Ostern</option>
-						<option value="halloween">Halloween</option>
-						<option value="silvester">Silvester</option>
-						<option value="newyear">Neujahr</option>
-						<option value="spring">Frühling</option>
-						<option value="summer">Sommer</option>
-						<option value="autumn">Herbst</option>
-						<option value="winter">Winter</option>
-					</select>
-				</div>
-				<div class="rewardhub-form-group">
-					<label for="rewardhub-seasonal-door">Türchen (optional)</label>
-					<input type="number" id="rewardhub-seasonal-door" name="door_number" value="0" min="0" max="23">
-					<p class="rewardhub-section-desc">0 verteilt bei Weihnachten, Ostern oder Halloween automatisch auf ein freies Türchen; sonst bleibt die Aktion ohne Türchen.</p>
-				</div>
+				<h3>Neue Bonus-Aufgabe anlegen</h3>
 				<div class="rewardhub-form-group">
 					<label for="rewardhub-seasonal-title">Titel der Aufgabe</label>
 					<input type="text" id="rewardhub-seasonal-title" name="title" maxlength="128" required>
@@ -201,15 +182,38 @@ style('rewardhub', 'admin');
 					<label for="rewardhub-seasonal-points">Punkte nach Prüfung</label>
 					<input type="number" id="rewardhub-seasonal-points" name="points" value="10" min="1" max="100000" required>
 				</div>
+				<details class="rewardhub-bonus-advanced">
+					<summary>Erweitert: nur in einem bestimmten Zeitraum anbieten</summary>
+					<div class="rewardhub-form-group">
+						<label for="rewardhub-seasonal-season">Zeitraum</label>
+						<select id="rewardhub-seasonal-season" name="season">
+							<option value="bonus" selected>Immer (ganzjährig)</option>
+							<option value="christmas">Weihnachten (1.–26.12.)</option>
+							<option value="easter">Ostern (Karfreitag–Ostermontag)</option>
+							<option value="halloween">Halloween (24.10.–1.11.)</option>
+							<option value="silvester">Silvester (27.–31.12.)</option>
+							<option value="newyear">Neujahr (1.–7.1.)</option>
+							<option value="spring">Frühling</option>
+							<option value="summer">Sommer</option>
+							<option value="autumn">Herbst</option>
+							<option value="winter">Winter</option>
+						</select>
+					</div>
+					<div class="rewardhub-form-group" id="rewardhub-seasonal-door-group" hidden>
+						<label for="rewardhub-seasonal-door">Tag im Zeitraum (optional)</label>
+						<input type="number" id="rewardhub-seasonal-door" name="door_number" value="0" min="0" max="23">
+						<p class="rewardhub-section-desc">Nur bei Weihnachten, Ostern und Halloween: Die Aufgabe öffnet erst an diesem Tag. 0 = zufälliger freier Tag.</p>
+					</div>
+				</details>
 				<div class="rewardhub-form-actions">
-					<button type="submit" class="rewardhub-button rewardhub-button-primary">Saisonaktion anlegen</button>
+					<button type="submit" class="rewardhub-button rewardhub-button-primary">Bonus-Aufgabe anlegen</button>
 				</div>
 			</form>
-			<h3>Aktionen</h3>
+			<h3>Bonus-Aufgaben</h3>
 			<label class="rewardhub-sort-control" for="rewardhub-admin-seasonal-sort">
 				Sortieren
 				<select id="rewardhub-admin-seasonal-sort" class="rewardhub-sort-select">
-					<option value="door">Saison &amp; Türchen</option>
+					<option value="door">Zeitraum</option>
 					<option value="title">Titel A–Z</option>
 					<option value="points_desc">Punkte absteigend</option>
 				</select>
@@ -249,6 +253,14 @@ style('rewardhub', 'admin');
 						<label><input type="checkbox" data-seasonal-theme="autumn" checked> Herbst</label>
 						<label><input type="checkbox" data-seasonal-theme="winter" checked> Winter</label>
 					</fieldset>
+				</div>
+				<h3>Funktionen</h3>
+				<div class="rewardhub-form-group">
+					<label>
+						<input type="checkbox" id="rewardhub-bonus-enabled" name="bonus_enabled">
+						Bonus für Mitarbeitende anzeigen
+					</label>
+					<p class="rewardhub-section-desc">Standardmäßig aus. Eingeschaltet erscheint „Bonus“ auf der RewardHub-Seite und im Dashboard-Widget.</p>
 				</div>
 				<div class="rewardhub-form-group">
 					<label>

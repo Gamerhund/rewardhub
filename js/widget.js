@@ -69,12 +69,12 @@ function setupWidget(container) {
 								<span class="rewardhub-rewards-badge">Shop öffnen →</span>
 							</div>
 						</div>
-						<a class="rewardhub-widget-action-item rewardhub-widget-app-link" id="rewardhub-widget-app-link" href="#">
+						<a class="rewardhub-widget-action-item rewardhub-widget-app-link" id="rewardhub-widget-app-link" href="#" hidden>
 							<div class="rewardhub-action-left">
-								<span class="rewardhub-action-label">Saisonaktionen &amp; Türchen</span>
+								<span class="rewardhub-action-label">Bonus</span>
 							</div>
 							<div class="rewardhub-action-right">
-								<span class="rewardhub-rewards-badge">Öffnen →</span>
+								<span class="rewardhub-rewards-badge" id="rewardhub-widget-bonus-badge">Öffnen →</span>
 							</div>
 						</a>
 					</div>
@@ -213,10 +213,31 @@ async function loadWidgetData() {
 		await Promise.all([
 			loadMyPoints(),
 			loadLeaderboard(),
-			loadWheelStatus()
+			loadWheelStatus(),
+			loadBonusState()
 		]);
 	} catch (e) {
 		console.error('Fehler beim Aktualisieren des Widgets:', e);
+	}
+}
+
+// "Bonus" ist standardmäßig aus; der Eintrag erscheint erst, wenn ein Admin ihn einschaltet.
+async function loadBonusState() {
+	const link = document.getElementById('rewardhub-widget-app-link');
+	if (!link) return;
+	try {
+		const res = await rhFetch(OC.generateUrl('/apps/rewardhub/seasonal/events'));
+		const data = await res.json();
+		if (!res.ok || data.enabled !== true) {
+			link.hidden = true;
+			return;
+		}
+		const open = (data.events || []).filter(event => event.is_open && !event.claim_status).length;
+		const badge = document.getElementById('rewardhub-widget-bonus-badge');
+		if (badge) badge.textContent = open > 0 ? `${open} offen →` : 'Öffnen →';
+		link.hidden = false;
+	} catch (e) {
+		link.hidden = true;
 	}
 }
 

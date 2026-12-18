@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen an RewardHub stehen hier. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.8.0] - 2026-12-18
+
+### Geändert
+- „Saisonaktionen & Türchen“ heißt jetzt **Bonus**: Bonus-Aufgaben mit freiem Titel, Text und Punkten, ganzjährig gültig. Saison und Tag sind nur noch eine Option unter „Erweitert“
+- Bonus ist **standardmäßig ausgeschaltet** und wird unter Administration → Allgemeine Einstellungen → „Bonus für Mitarbeitende anzeigen“ eingeschaltet. Ausgeschaltet erscheint er weder auf der Hauptseite noch im Dashboard-Widget, und Einreichungen werden abgelehnt
+- Dashboard-Widget im Saison-Design ist jetzt **komplett eingefärbt** (Verlauf wie im Kopf der Hauptseite), nicht nur der Kopfbereich hinter den Motiven; Zeilen und Buttons liegen gut lesbar darauf
+- Der Bonus-Eintrag im Widget zeigt, wie viele Bonus-Aufgaben offen sind
+
 ## [1.7.0] - 2026-12-18
 
 ### Hinzugefügt

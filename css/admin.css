@@ -489,3 +489,33 @@
 #rewardhub-admin[data-seasonal-theme="summer"] { --rh-season-accent: #0369a1; }
 #rewardhub-admin[data-seasonal-theme="autumn"] { --rh-season-accent: #b45309; }
 #rewardhub-admin[data-seasonal-theme="winter"] { --rh-season-accent: #1d4ed8; }
+
+/* display:flex der Formulargruppen würde sonst das hidden-Attribut aushebeln. */
+.rewardhub-admin [hidden] {
+	display: none !important;
+}
+
+#rewardhub-bonus-state {
+	color: var(--color-text-maxcontrast);
+}
+
+#rewardhub-bonus-state.is-on {
+	color: var(--color-success, #2d7b41);
+}
+
+.rewardhub-bonus-advanced {
+	margin: 4px 0 8px;
+	padding: 10px 12px;
+	border: 1px dashed var(--color-border);
+	border-radius: var(--border-radius);
+}
+
+.rewardhub-bonus-advanced summary {
+	cursor: pointer;
+	color: var(--color-text-maxcontrast);
+	font-size: 13px;
+}
+
+.rewardhub-bonus-advanced[open] summary {
+	margin-bottom: 10px;
+}

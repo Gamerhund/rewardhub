@@ -99,6 +99,10 @@ class RewardsController extends Controller {
 		return new DataResponse(['success' => true]);
 	}
 
+	private function bonusEnabled(): bool {
+		return $this->rewardService->getConfig('bonus_enabled', '0') === '1';
+	}
+
 	private function validateAward(string $userId, int $points, string $reason, ?string $comment): ?string {
 		if (!$this->rewardService->userExists($userId)) {
 			return 'Benutzer nicht gefunden';
@@ -194,7 +198,11 @@ class RewardsController extends Controller {
 		if (!$user) {
 			return new DataResponse(['error' => 'Nicht eingeloggt'], 401);
 		}
-		return new DataResponse(['events' => $this->rewardService->getSeasonalEventsForUser($user->getUID())]);
+		// Bonus ist standardmäßig aus (Administration → Allgemeine Einstellungen).
+		if (!$this->bonusEnabled()) {
+			return new DataResponse(['enabled' => false, 'events' => []]);
+		}
+		return new DataResponse(['enabled' => true, 'events' => $this->rewardService->getSeasonalEventsForUser($user->getUID())]);
 	}
 
 	#[NoAdminRequired]
@@ -202,6 +210,9 @@ class RewardsController extends Controller {
 		$user = $this->userSession->getUser();
 		if (!$user) {
 			return new DataResponse(['error' => 'Nicht eingeloggt'], 401);
+		}
+		if (!$this->bonusEnabled()) {
+			return new DataResponse(['success' => false, 'error' => 'Bonus ist derzeit ausgeschaltet'], 400);
 		}
 		$result = $this->rewardService->claimSeasonalEvent($eventId, $user->getUID());
 		return new DataResponse($result, $result['success'] ? 200 : 400);

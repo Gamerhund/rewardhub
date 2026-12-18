@@ -15,10 +15,12 @@ use OCP\Notification\IManager;
 class RewardService {
 	private const SEASONAL_THEMES = ['spring', 'summer', 'autumn', 'winter', 'easter', 'halloween', 'christmas', 'silvester', 'newyear'];
 	private const CALENDAR_DOORS = ['christmas' => 23, 'easter' => 4, 'halloween' => 8];
+	// "bonus" = Bonus-Aufgabe ohne Zeitraum: ganzjährig offen, keine Türchen.
+	private const BONUS_SEASON = 'bonus';
 	private const SEASON_LABELS = [
 		'spring' => 'Frühling', 'summer' => 'Sommer', 'autumn' => 'Herbst', 'winter' => 'Winter',
 		'easter' => 'Ostern', 'halloween' => 'Halloween', 'christmas' => 'Weihnachten',
-		'silvester' => 'Silvester', 'newyear' => 'Neujahr'
+		'silvester' => 'Silvester', 'newyear' => 'Neujahr', 'bonus' => 'Bonus'
 	];
 	private IDBConnection $db;
 	private IUserSession $userSession;
@@ -1085,23 +1087,23 @@ class RewardService {
 	public function createSeasonalEvent(string $season, int $doorNumber, string $title, string $description, int $points, string $adminId): array {
 		$title = trim($title);
 		$description = trim($description);
-		if (!in_array($season, self::SEASONAL_THEMES, true)) {
+		if ($season !== self::BONUS_SEASON && !in_array($season, self::SEASONAL_THEMES, true)) {
 			return ['success' => false, 'error' => 'Unbekannte Saison'];
 		}
 		if ($title === '' || mb_strlen($title, 'UTF-8') > 128 || mb_strlen($description, 'UTF-8') > 2000) {
 			return ['success' => false, 'error' => 'Titel fehlt oder Titel/Beschreibung ist zu lang'];
 		}
 		if ($points < 1 || $points > 100000 || $doorNumber < 0) {
-			return ['success' => false, 'error' => 'Ungültige Punkte- oder Türchenzahl'];
+			return ['success' => false, 'error' => 'Ungültige Punkte oder ungültiger Tag'];
 		}
 
 		$doorCount = self::CALENDAR_DOORS[$season] ?? 0;
 		if ($doorCount === 0 && $doorNumber !== 0) {
-			return ['success' => false, 'error' => 'Für diese Saison gibt es keine Türchen'];
+			return ['success' => false, 'error' => 'Für diesen Zeitraum kann kein Tag gewählt werden'];
 		}
 		if ($doorCount > 0) {
 			if ($doorNumber > $doorCount) {
-				return ['success' => false, 'error' => 'Türchennummer liegt außerhalb des Kalenders'];
+				return ['success' => false, 'error' => 'Der Tag liegt außerhalb des Zeitraums'];
 			}
 			$occupiedQuery = $this->db->prepare('SELECT door_number FROM *PREFIX*reward_seasonal_events WHERE season = ? AND door_number > 0 AND enabled = 1');
 			$occupiedResult = $occupiedQuery->execute([$season]);
@@ -1113,11 +1115,11 @@ class RewardService {
 			if ($doorNumber === 0) {
 				$available = array_values(array_diff(range(1, $doorCount), $occupied));
 				if ($available === []) {
-					return ['success' => false, 'error' => 'Alle Türchen dieser Saison sind bereits belegt'];
+					return ['success' => false, 'error' => 'Alle Tage dieses Zeitraums sind bereits belegt'];
 				}
 				$doorNumber = $available[random_int(0, count($available) - 1)];
 			} elseif (in_array($doorNumber, $occupied, true)) {
-				return ['success' => false, 'error' => 'Dieses Türchen ist bereits belegt'];
+				return ['success' => false, 'error' => 'Dieser Tag ist bereits belegt'];
 			}
 		}
 
@@ -1136,13 +1138,13 @@ class RewardService {
 		$event = $result->fetch();
 		$query->closeCursor();
 		if (!$event) {
-			return ['success' => false, 'error' => 'Saisonaktion nicht gefunden'];
+			return ['success' => false, 'error' => 'Bonus-Aufgabe nicht gefunden'];
 		}
 
 		$window = $this->getSeasonalWindow((string)$event['season'], (int)$event['door_number']);
 		$today = (new \DateTimeImmutable('today'))->format('Y-m-d');
 		if (!$window || $today < $window['opens_on'] || $today > $window['closes_on']) {
-			return ['success' => false, 'error' => 'Diese Saisonaktion ist derzeit nicht freigeschaltet'];
+			return ['success' => false, 'error' => 'Diese Bonus-Aufgabe ist derzeit nicht freigeschaltet'];
 		}
 
 		$existingQuery = $this->db->prepare('SELECT id, status FROM *PREFIX*reward_seasonal_claims WHERE event_id = ? AND user = ?');
@@ -1196,8 +1198,8 @@ class RewardService {
 
 			if ($approve) {
 				$door = (int)$claim['door_number'];
-				$reason = 'Saisonaktion: ' . $claim['title'];
-				$comment = $door > 0 ? 'Türchen ' . $door : self::SEASON_LABELS[$claim['season']] ?? $claim['season'];
+				$reason = 'Bonus: ' . $claim['title'];
+				$comment = $door > 0 ? 'Tag ' . $door : self::SEASON_LABELS[$claim['season']] ?? $claim['season'];
 				$this->awardPoints($claim['user'], (int)$claim['points'], $reason, $adminId, $comment);
 			}
 
@@ -1268,6 +1270,7 @@ class RewardService {
 				$start = $easter->modify('-2 days');
 				$end = $easter->modify('+1 day');
 				break;
+			case self::BONUS_SEASON: $start = new \DateTimeImmutable('2000-01-01', $timezone); $end = new \DateTimeImmutable('2999-12-31', $timezone); break;
 			default: return null;
 			}
 		}

@@ -48,13 +48,13 @@ style('rewardhub', 'seasonal-decor');
 			<div class="rewardhub-seasonal-section" id="rewardhub-seasonal-section" hidden>
 				<div class="rewardhub-seasonal-heading">
 					<div>
-						<h3>Saisonaktionen &amp; Kalender</h3>
-						<p>Reiche erledigte Aufgaben ein. Die Punkte werden nach Prüfung gutgeschrieben.</p>
+						<h3>Bonus</h3>
+						<p>Erledigt? Melde die Aufgabe – die Punkte gibt es nach der Prüfung.</p>
 					</div>
 					<label class="rewardhub-sort-control" for="rewardhub-seasonal-events-sort">
 						Sortieren
 						<select id="rewardhub-seasonal-events-sort" class="rewardhub-sort-select">
-							<option value="door">Saison &amp; Türchen</option>
+							<option value="door">Zeitraum</option>
 							<option value="title">Titel A–Z</option>
 							<option value="points_desc">Punkte absteigend</option>
 						</select>
