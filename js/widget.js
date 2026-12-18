@@ -13,7 +13,9 @@ let widgetState = {
 	wheelStatus: null,
 	cooldownTimer: null,
 	wheelAngle: 0,
-	isSpinning: false
+	isSpinning: false,
+	showingResult: false,
+	initialized: false
 };
 
 const sliceColors = [
@@ -67,6 +69,14 @@ function setupWidget(container) {
 								<span class="rewardhub-rewards-badge">Shop öffnen →</span>
 							</div>
 						</div>
+						<a class="rewardhub-widget-action-item rewardhub-widget-app-link" id="rewardhub-widget-app-link" href="#">
+							<div class="rewardhub-action-left">
+								<span class="rewardhub-action-label">Saisonaktionen &amp; Türchen</span>
+							</div>
+							<div class="rewardhub-action-right">
+								<span class="rewardhub-rewards-badge">Öffnen →</span>
+							</div>
+						</a>
 					</div>
 				</div>
 			</div>
@@ -109,9 +119,42 @@ function setupWidget(container) {
 		`;
 	}
 
+	// Glücksrad- und Shop-Fenster aus der Dashboard-Kachel lösen: Nextcloud gibt den
+	// Kacheln einen backdrop-filter. Firefox macht position:fixed dann relativ zur Kachel,
+	// das Fenster wäre nur so groß wie die Kachel. Direkt unter <body> ist es bildschirmfüllend.
+	moveModalsToBody(container);
+
+	const widgetRoot = container.classList.contains('rewardhub-widget')
+		? container
+		: container.querySelector('.rewardhub-widget');
+	if (widgetRoot && window.RewardHubSeasonal) {
+		window.RewardHubSeasonal.apply(widgetRoot);
+	}
+
+	const appLink = container.querySelector('#rewardhub-widget-app-link');
+	if (appLink && window.OC && OC.generateUrl) {
+		appLink.href = OC.generateUrl('/apps/rewardhub/');
+	}
+
 	initModalEvents();
 	loadWidgetData();
-	setInterval(loadWidgetData, 30000);
+	if (!widgetState.initialized) {
+		widgetState.initialized = true;
+		setInterval(loadWidgetData, 30000);
+	}
+}
+
+function moveModalsToBody(container) {
+	['rewardhub-wheel-modal', 'rewardhub-rewards-modal'].forEach(id => {
+		const modal = container.querySelector('#' + id);
+		if (!modal) return;
+		const existing = document.body.querySelector(':scope > #' + id);
+		if (existing && existing !== modal) {
+			existing.remove();
+		}
+		modal.classList.add('rewardhub-modal-portal');
+		document.body.appendChild(modal);
+	});
 }
 
 function initModalEvents() {
@@ -124,6 +167,7 @@ function initModalEvents() {
 	if (wheelTrigger && wheelModal) {
 		wheelTrigger.addEventListener('click', function() {
 			wheelModal.style.display = 'flex';
+			widgetState.showingResult = false;
 			const pointsInfo = document.getElementById('rewardhub-modal-points-info');
 			if (pointsInfo) {
 				pointsInfo.textContent = `Dein Punktestand: ${widgetState.userPoints} Punkte`;
@@ -310,6 +354,12 @@ function checkSpinButtonState() {
 		return;
 	}
 
+	// Gewinnmeldung stehen lassen, bis das Fenster neu geöffnet wird.
+	if (widgetState.showingResult) {
+		btn.disabled = !(status.enabled && status.can_spin && status.current_points >= status.min_points);
+		return;
+	}
+
 	if (!status.enabled) {
 		btn.disabled = true;
 		if (msg) msg.textContent = 'Das Glücksrad ist momentan deaktiviert.';
@@ -464,6 +514,7 @@ async function executeSpin() {
 				if (result.points > 0) {
 					winText += ` (+${result.points} Punkte gutgeschrieben)`;
 				}
+				widgetState.showingResult = true;
 				if (msg) msg.textContent = winText;
 
 				launchConfetti();

@@ -34,6 +34,7 @@ async function loadSeasonalDesign(settings, dateString) {
 		document: {
 			readyState: 'complete',
 			getElementById: (id) => roots[id] || null,
+			querySelectorAll: (selector) => selector === '.rewardhub-widget' && roots['rewardhub-widget'] ? [roots['rewardhub-widget']] : [],
 			addEventListener() {}
 		},
 		fetch: async (url, options) => {
@@ -44,7 +45,7 @@ async function loadSeasonalDesign(settings, dateString) {
 	vm.runInNewContext(domainSource, context);
 	vm.runInNewContext(seasonalSource, context);
 	await new Promise(resolve => setTimeout(resolve, 0));
-	return { roots, calls };
+	return { roots, calls, window };
 }
 
 test('applies the selected holiday theme to every RewardHub view', async () => {
@@ -64,4 +65,12 @@ test('falls back to the enabled regular season when the holiday is switched off'
 test('does not apply themes when seasonal design is switched off', async () => {
 	const { roots } = await loadSeasonalDesign({ enabled: false, themes: { christmas: true } }, '2026-12-12');
 	for (const root of Object.values(roots)) assert.equal(root.attributes['data-seasonal-theme'], undefined);
+});
+
+test('applies the theme to a dashboard widget mounted later without a second request', async () => {
+	const { calls, window } = await loadSeasonalDesign({ enabled: true, themes: { christmas: true } }, '2026-12-12');
+	const lateRoot = { attributes: {}, setAttribute(name, value) { this.attributes[name] = value; } };
+	await window.RewardHubSeasonal.apply(lateRoot);
+	assert.equal(lateRoot.attributes['data-seasonal-theme'], 'christmas');
+	assert.equal(calls.length, 1);
 });

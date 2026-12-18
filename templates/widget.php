@@ -43,6 +43,15 @@ style('rewardhub', 'widget');
 					<span class="rewardhub-rewards-badge">Shop öffnen →</span>
 				</div>
 			</div>
+
+			<a class="rewardhub-widget-action-item rewardhub-widget-app-link" id="rewardhub-widget-app-link" href="#">
+				<div class="rewardhub-action-left">
+					<span class="rewardhub-action-label">Saisonaktionen &amp; Türchen</span>
+				</div>
+				<div class="rewardhub-action-right">
+					<span class="rewardhub-rewards-badge">Öffnen →</span>
+				</div>
+			</a>
 		</div>
 	</div>
 

@@ -6,11 +6,17 @@ namespace OCA\RewardHub\Controller;
 
 use OCA\RewardHub\Service\RewardService;
 use OCP\AppFramework\Controller;
+use OCP\AppFramework\Http\Attribute\NoAdminRequired;
+use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\DataResponse;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\IRequest;
 use OCP\IUserSession;
 
+/**
+ * Nutzer-Endpunkte. Ohne #[NoAdminRequired] lässt Nextcloud nur Admins zu – normale
+ * Mitarbeiter bekämen bei jedem Aufruf 403. Admin-Aktionen prüfen isAdmin() selbst.
+ */
 class RewardsController extends Controller {
 	private RewardService $rewardService;
 	private IUserSession $userSession;
@@ -25,6 +31,7 @@ class RewardsController extends Controller {
 		$this->userSession = $userSession;
 	}
 
+	#[NoAdminRequired]
 	public function getUserPoints(): DataResponse {
 		$user = $this->userSession->getUser();
 		if (!$user) {
@@ -45,6 +52,7 @@ class RewardsController extends Controller {
 		]);
 	}
 
+	#[NoAdminRequired]
 	public function getUserActivities(): DataResponse {
 		$user = $this->userSession->getUser();
 		if (!$user) {
@@ -83,16 +91,19 @@ class RewardsController extends Controller {
 		return new DataResponse(['success' => true]);
 	}
 
+	#[NoAdminRequired]
 	public function getLeaderboard(): DataResponse {
 		$leaderboard = $this->rewardService->getLeaderboard();
 		return new DataResponse(['leaderboard' => $leaderboard]);
 	}
 
+	#[NoAdminRequired]
 	public function getRewards(): DataResponse {
 		$rewards = $this->rewardService->getRewards();
 		return new DataResponse(['rewards' => $rewards]);
 	}
 
+	#[NoAdminRequired]
 	public function redeemReward(int $rewardId): DataResponse {
 		$user = $this->userSession->getUser();
 		if (!$user) {
@@ -107,6 +118,7 @@ class RewardsController extends Controller {
 		}
 	}
 
+	#[NoAdminRequired]
 	public function getWheelStatus(): DataResponse {
 		$user = $this->userSession->getUser();
 		if (!$user) {
@@ -117,6 +129,7 @@ class RewardsController extends Controller {
 		return new DataResponse($status);
 	}
 
+	#[NoAdminRequired]
 	public function spinWheel(?string $token = null): DataResponse {
 		$user = $this->userSession->getUser();
 		if (!$user) {
@@ -127,6 +140,7 @@ class RewardsController extends Controller {
 		return new DataResponse($result);
 	}
 
+	#[NoAdminRequired]
 	public function getUserSummary(): DataResponse {
 		$user = $this->userSession->getUser();
 		if (!$user) {
@@ -137,6 +151,7 @@ class RewardsController extends Controller {
 		return new DataResponse($summary);
 	}
 
+	#[NoAdminRequired]
 	public function getSeasonalDesign(): DataResponse {
 		return new DataResponse([
 			'enabled' => $this->rewardService->getConfig('seasonal_design_enabled', '1') === '1',
@@ -144,6 +159,7 @@ class RewardsController extends Controller {
 		]);
 	}
 
+	#[NoAdminRequired]
 	public function getSeasonalEvents(): DataResponse {
 		$user = $this->userSession->getUser();
 		if (!$user) {
@@ -152,6 +168,7 @@ class RewardsController extends Controller {
 		return new DataResponse(['events' => $this->rewardService->getSeasonalEventsForUser($user->getUID())]);
 	}
 
+	#[NoAdminRequired]
 	public function claimSeasonalEvent(int $eventId): DataResponse {
 		$user = $this->userSession->getUser();
 		if (!$user) {
@@ -161,11 +178,13 @@ class RewardsController extends Controller {
 		return new DataResponse($result, $result['success'] ? 200 : 400);
 	}
 
+	#[NoAdminRequired]
 	public function getTrainings(): DataResponse {
 		$trainings = $this->rewardService->getTrainings('open');
 		return new DataResponse(['trainings' => $trainings]);
 	}
 
+	#[NoAdminRequired]
 	public function joinTraining(int $trainingId): DataResponse {
 		$user = $this->userSession->getUser();
 		if (!$user) {
@@ -179,14 +198,19 @@ class RewardsController extends Controller {
 		return new DataResponse($result, 400);
 	}
 
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
 	public function index(): TemplateResponse {
 		return new TemplateResponse($this->appName, 'index');
 	}
 
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
 	public function widget(): TemplateResponse {
 		return new TemplateResponse($this->appName, 'widget');
 	}
 
+	#[NoCSRFRequired]
 	public function admin(): TemplateResponse {
 		return new TemplateResponse($this->appName, 'admin');
 	}

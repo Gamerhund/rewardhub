@@ -14,7 +14,7 @@
         * Saisonale Aufgaben und Kalender mit prüfbaren Punkte-Einreichungen
         * Automatische Feiertags- und Jahreszeiten-Designs mit Admin-Schaltern
     </description>
-    <version>1.6.0</version>
+    <version>1.6.1</version>
     <licence>AGPL</licence>
     <author>Gamerhund</author>
     <namespace>RewardHub</namespace>
@@ -34,4 +34,12 @@
         <personal-section>OCA\RewardHub\Settings\Section</personal-section>
         <personal>OCA\RewardHub\Settings\Personal</personal>
     </settings>
+    <navigations>
+        <navigation>
+            <name>RewardHub</name>
+            <route>rewardhub.Rewards.index</route>
+            <icon>app.svg</icon>
+            <order>80</order>
+        </navigation>
+    </navigations>
 </info>

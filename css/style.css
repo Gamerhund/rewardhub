@@ -1,4 +1,10 @@
 .rewardhub-app {
+	/* #content ist in Nextcloud ein Flex-Container. Ohne feste Breite schrumpft die App dort
+	   (vor allem in Firefox) auf die Breite einer einzelnen Grid-Spalte. */
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+	flex: 1 1 auto;
 	padding: 20px;
 	max-width: 1200px;
 	margin: 0 auto;
@@ -33,7 +39,7 @@
 .rewardhub-main {
 	padding: 30px;
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
 	gap: 24px;
 }
 
@@ -245,7 +251,7 @@
 
 .rewardhub-rewards {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
 	gap: 12px;
 }
 
@@ -370,7 +376,7 @@
 
 .rewardhub-seasonal-heading h3 { margin: 0 0 4px; }
 .rewardhub-seasonal-heading p { margin: 0; color: var(--color-text-maxcontrast); font-size: 13px; }
-.rewardhub-seasonal-events { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.rewardhub-seasonal-events { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 12px; }
 .rewardhub-seasonal-event { padding: 14px; border: 1px solid var(--color-border); border-radius: var(--border-radius); background: var(--color-background-hover); }
 .rewardhub-seasonal-event.is-locked { opacity: 0.72; }
 .rewardhub-seasonal-event-title { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
@@ -397,4 +403,68 @@
 	.rewardhub-seasonal-heading { flex-direction: column; }
 	.rewardhub-sort-control { align-items: flex-start; flex-direction: column; }
 	.rewardhub-sort-select { max-width: 100%; }
+}
+
+/* Saisonkalender über die volle Breite statt in einer 300-px-Spalte */
+.rewardhub-seasonal-section {
+	grid-column: 1 / -1;
+	margin: 0;
+}
+
+#rewardhub-app[data-seasonal-theme] .rewardhub-seasonal-section {
+	background:
+		radial-gradient(circle at 8% 12%, color-mix(in srgb, var(--rh-season-accent) 14%, transparent) 0, transparent 40%),
+		radial-gradient(circle at 92% 88%, color-mix(in srgb, var(--rh-season-accent) 10%, transparent) 0, transparent 45%),
+		var(--color-main-background);
+}
+
+.rewardhub-seasonal-events {
+	grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+}
+
+.rewardhub-seasonal-event {
+	position: relative;
+	transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.rewardhub-seasonal-event:not(.is-locked) {
+	border-color: var(--rh-season-accent, var(--color-primary));
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.rewardhub-seasonal-event:not(.is-locked):hover {
+	transform: translateY(-2px);
+}
+
+.rewardhub-seasonal-event.is-locked {
+	background: repeating-linear-gradient(135deg, var(--color-background-hover), var(--color-background-hover) 10px, var(--color-background-dark) 10px, var(--color-background-dark) 20px);
+}
+
+#rewardhub-app[data-seasonal-theme] .rewardhub-seasonal-door {
+	color: var(--rh-season-accent);
+}
+
+.rewardhub-app .rewardhub-button {
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-large);
+	padding: 8px 14px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.rewardhub-app .rewardhub-button-primary {
+	background: var(--rh-season-accent, var(--color-primary-element));
+	border-color: transparent;
+	color: var(--color-primary-element-text, #fff);
+}
+
+.rewardhub-app .rewardhub-button-primary:hover {
+	filter: brightness(1.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rewardhub-seasonal-event,
+	.rewardhub-progress-fill {
+		transition: none;
+	}
 }

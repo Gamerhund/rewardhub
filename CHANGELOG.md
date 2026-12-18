@@ -2,6 +2,22 @@
 
 Alle nennenswerten Änderungen an RewardHub stehen hier. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.6.1] - Unreleased
+
+### Behoben
+- Normale Mitarbeiter (keine Admins) bekamen bei allen Aufrufen (Punkte, Rangliste, Glücksrad, Türchen, persönliche Übersicht) einen 403-Fehler: Nutzer-Endpunkte tragen jetzt `#[NoAdminRequired]`
+- Hauptseite `/apps/rewardhub/` scheiterte am CSRF-Check; Seitenaufrufe tragen jetzt `#[NoCSRFRequired]`
+- Firefox: Glücksrad- und Shop-Fenster im Dashboard-Widget waren auf die Größe der Kachel beschränkt (Nextclouds `backdrop-filter` macht `position: fixed` dort relativ zur Kachel). Die Fenster hängen jetzt direkt an `<body>`
+- Hauptseite schrumpfte im Nextcloud-Flex-Layout auf eine Spaltenbreite; sie füllt jetzt die volle Breite, der Saisonkalender läuft über die ganze Zeile
+- Dashboard-Widget lud `domain.js` und `seasonal.js` nicht (HTML-Escaping und Saisondesign fehlten dort)
+- Gewinnmeldung im Widget wurde sofort vom Abklingzeit-Hinweis überschrieben
+- Ranglistenplatz auf der Hauptseite blieb bei „...“
+
+### Hinzugefügt
+- Menüeintrag „RewardHub“ in der Nextcloud-Kopfleiste (Hauptseite mit Türchen, Glücksrad und Rangliste)
+- Eintrag „Saisonaktionen & Türchen“ im Dashboard-Widget; der Widget-Link führt jetzt zur Hauptseite
+- Saisonaler Hintergrund und hervorgehobene offene Türchen im Saisonkalender
+
 ## [1.6.0] - Unreleased
 
 ### Hinzugefügt

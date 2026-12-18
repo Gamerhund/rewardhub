@@ -211,6 +211,12 @@ async function loadLeaderboard() {
 		if (data.leaderboard) {
 			leaderboardEntries = data.leaderboard;
 			renderLeaderboard();
+			const rankElement = document.getElementById('rewardhub-rank');
+			const currentUid = (window.OC && OC.getCurrentUser) ? OC.getCurrentUser().uid : '';
+			const own = leaderboardEntries.find(entry => entry.uid === currentUid);
+			if (rankElement) {
+				rankElement.textContent = own ? `Platz ${own.rank} von ${leaderboardEntries.length}` : '';
+			}
 		}
 	} catch (error) {
 		console.error('Fehler beim Laden der Rangliste:', error);

@@ -10,6 +10,7 @@ style('rewardhub', 'style');
 /** @var array $_ */
 ?>
 
+<div id="app-content">
 <div id="rewardhub-app" class="rewardhub-app">
 	<div class="rewardhub-container">
 		<div class="rewardhub-header">
@@ -102,4 +103,5 @@ style('rewardhub', 'style');
 			</div>
 		</div>
 	</div>
+</div>
 </div>
