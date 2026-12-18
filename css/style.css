@@ -468,3 +468,7 @@
 		transition: none;
 	}
 }
+
+.rewardhub-app [hidden] {
+	display: none !important;
+}

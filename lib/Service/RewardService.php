@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace OCA\RewardHub\Service;
 
+use OCP\DB\Exception as DbException;
+use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 use OCP\IGroupManager;
 use OCP\IUserManager;
@@ -38,6 +40,71 @@ class RewardService {
 
 	public function isAdmin(string $userId): bool {
 		return $this->groupManager->isAdmin($userId);
+	}
+
+	public function userExists(string $userId): bool {
+		return $userId !== '' && $this->userManager->userExists($userId);
+	}
+
+	/**
+	 * Datenbankweite Sperre über den UNIQUE-Index von reward_config.
+	 * Verhindert, dass parallele Anfragen (Doppelklick, mehrere Tabs, Skript) dieselbe
+	 * Aktion mehrfach ausführen, z. B. zweimal drehen oder Punkte doppelt ausgeben.
+	 * Nicht innerhalb einer offenen Transaktion verwenden.
+	 */
+	private function withLock(string $scope, callable $callback, string $busyMessage): array {
+		$key = 'lock:' . md5($scope);
+		if (!$this->acquireLock($key)) {
+			return ['success' => false, 'error' => $busyMessage];
+		}
+		try {
+			return $callback();
+		} finally {
+			$release = $this->db->prepare('DELETE FROM *PREFIX*reward_config WHERE config_key = ?');
+			$release->execute([$key]);
+			$release->closeCursor();
+		}
+	}
+
+	/**
+	 * Fügt eine Zeile ein; false, wenn ein UNIQUE-Index sie schon kennt.
+	 */
+	private function insertUnique(string $table, array $values): bool {
+		$qb = $this->db->getQueryBuilder();
+		$qb->insert($table);
+		foreach ($values as $column => $value) {
+			$qb->setValue($column, $qb->createNamedParameter($value, is_int($value) ? IQueryBuilder::PARAM_INT : IQueryBuilder::PARAM_STR));
+		}
+		try {
+			$qb->executeStatement();
+			return true;
+		} catch (DbException $e) {
+			if ($e->getReason() === DbException::REASON_UNIQUE_CONSTRAINT_VIOLATION) {
+				return false;
+			}
+			throw $e;
+		}
+	}
+
+	private function acquireLock(string $key): bool {
+		for ($attempt = 0; $attempt < 2; $attempt++) {
+			if ($this->insertUnique('reward_config', ['config_key' => $key, 'config_value' => (string)time()])) {
+				return true;
+			}
+			// Verwaiste Sperre (Abbruch mitten in der Aktion) nach 60 Sekunden freigeben.
+			$query = $this->db->prepare('SELECT config_value FROM *PREFIX*reward_config WHERE config_key = ?');
+			$result = $query->execute([$key]);
+			$row = $result->fetch();
+			$query->closeCursor();
+			if ($row && (int)$row['config_value'] < time() - 60) {
+				$stale = $this->db->prepare('DELETE FROM *PREFIX*reward_config WHERE config_key = ? AND config_value = ?');
+				$stale->execute([$key, $row['config_value']]);
+				$stale->closeCursor();
+				continue;
+			}
+			return false;
+		}
+		return false;
 	}
 
 	public function getUserPoints(string $userId): int {
@@ -155,9 +222,9 @@ class RewardService {
 				continue;
 			}
 
-			$insert = $this->db->prepare('INSERT INTO *PREFIX*reward_user_badges (user, badge_id, earned_at) VALUES (?, ?, ?)');
-			$insert->execute([$userId, $badge['id'], date('Y-m-d H:i:s')]);
-			$insert->closeCursor();
+			if (!$this->insertUnique('reward_user_badges', ['user' => $userId, 'badge_id' => $badge['id'], 'earned_at' => date('Y-m-d H:i:s')])) {
+				continue;
+			}
 
 			$this->notifyBadgeEarned($userId, $badge);
 			$newlyEarned[] = $badge['name'];
@@ -281,7 +348,8 @@ class RewardService {
 				'uid' => $uid,
 				'displayName' => $user->getDisplayName(),
 				'points' => $pointsByUser[$uid] ?? 0,
-				'hidden' => isset($hiddenUsers[$uid])
+				'hidden' => isset($hiddenUsers[$uid]),
+				'enabled' => $user->isEnabled()
 			];
 		});
 
@@ -325,7 +393,7 @@ class RewardService {
 		$leaderboard = [];
 		$rank = 1;
 		foreach ($users as $user) {
-			if ($user['hidden']) {
+			if ($user['hidden'] || !$user['enabled']) {
 				continue;
 			}
 			$leaderboard[] = [
@@ -356,6 +424,12 @@ class RewardService {
 	}
 
 	public function redeemReward(string $userId, int $rewardId): array {
+		return $this->withLock('redeem:' . $userId, function () use ($userId, $rewardId) {
+			return $this->redeemRewardLocked($userId, $rewardId);
+		}, 'Es läuft bereits eine Einlösung. Bitte kurz warten.');
+	}
+
+	private function redeemRewardLocked(string $userId, int $rewardId): array {
 		$query = $this->db->prepare('SELECT * FROM *PREFIX*reward_rewards WHERE id = ?');
 		$result = $query->execute([$rewardId]);
 		$reward = $result->fetch();
@@ -366,6 +440,9 @@ class RewardService {
 		}
 
 		$pointsNeeded = (int)$reward['points'];
+		if ($pointsNeeded < 1) {
+			return ['success' => false, 'error' => 'Belohnung ist ungültig konfiguriert'];
+		}
 		$currentPoints = $this->getUserPoints($userId);
 
 		if ($currentPoints < $pointsNeeded) {
@@ -457,11 +534,7 @@ class RewardService {
 		$token = null;
 
 		if ($canSpin) {
-			$token = bin2hex(random_bytes(24));
-			$date = date('Y-m-d H:i:s');
-			$query = $this->db->prepare('INSERT INTO *PREFIX*reward_wheel_tokens (user, token, created_at, used) VALUES (?, ?, ?, 0)');
-			$query->execute([$userId, $token, $date]);
-			$query->closeCursor();
+			$token = $this->getOrCreateWheelToken($userId);
 		}
 
 		return [
@@ -476,7 +549,41 @@ class RewardService {
 		];
 	}
 
+	/**
+	 * Ein offener Dreh-Token pro Benutzer. Das Widget fragt den Status alle 30 Sekunden ab;
+	 * früher entstand dabei jedes Mal ein neuer Token und die Tabelle wuchs unbegrenzt.
+	 */
+	private function getOrCreateWheelToken(string $userId): string {
+		$minCreated = date('Y-m-d H:i:s', time() - 86400);
+		$query = $this->db->prepare('SELECT token FROM *PREFIX*reward_wheel_tokens WHERE user = ? AND used = 0 AND created_at > ? ORDER BY id DESC LIMIT 1');
+		$result = $query->execute([$userId, $minCreated]);
+		$row = $result->fetch();
+		$query->closeCursor();
+		if ($row) {
+			return (string)$row['token'];
+		}
+
+		$cleanup = $this->db->prepare('DELETE FROM *PREFIX*reward_wheel_tokens WHERE user = ?');
+		$cleanup->execute([$userId]);
+		$cleanup->closeCursor();
+
+		$token = bin2hex(random_bytes(24));
+		$insert = $this->db->prepare('INSERT INTO *PREFIX*reward_wheel_tokens (user, token, created_at, used) VALUES (?, ?, ?, 0)');
+		$insert->execute([$userId, $token, date('Y-m-d H:i:s')]);
+		$insert->closeCursor();
+		return $token;
+	}
+
 	public function spinWheel(string $userId, ?string $token = null): array {
+		if ($token === null || $token === '' || strlen($token) > 64) {
+			return ['success' => false, 'error' => 'Dreh-Token fehlt. Bitte Seite neu laden.'];
+		}
+		return $this->withLock('wheel:' . $userId, function () use ($userId, $token) {
+			return $this->spinWheelLocked($userId, $token);
+		}, 'Das Glücksrad dreht sich bereits.');
+	}
+
+	private function spinWheelLocked(string $userId, string $token): array {
 		$minPoints = (int)$this->getConfig('wheel_min_points', '100');
 		$cooldownHours = (int)$this->getConfig('wheel_cooldown_hours', '24');
 
@@ -495,22 +602,16 @@ class RewardService {
 			];
 		}
 
-		if ($token !== null && $token !== '') {
-			$query = $this->db->prepare('SELECT id, used FROM *PREFIX*reward_wheel_tokens WHERE user = ? AND token = ?');
-			$result = $query->execute([$userId, $token]);
-			$tokenRow = $result->fetch();
-			$query->closeCursor();
-
-			if (!$tokenRow || (int)$tokenRow['used'] === 1) {
-				return [
-					'success' => false,
-					'error' => 'Ungültiger oder bereits genutzter Dreh-Token'
-				];
-			}
-
-			$query = $this->db->prepare('UPDATE *PREFIX*reward_wheel_tokens SET used = 1 WHERE id = ?');
-			$query->execute([$tokenRow['id']]);
-			$query->closeCursor();
+		// Token atomar verbrauchen: nur eine Anfrage kann used von 0 auf 1 setzen.
+		$consume = $this->db->prepare('UPDATE *PREFIX*reward_wheel_tokens SET used = 1 WHERE user = ? AND token = ? AND used = 0 AND created_at > ?');
+		$consumed = $consume->execute([$userId, $token, date('Y-m-d H:i:s', time() - 86400)]);
+		$consumedRows = $consumed->rowCount();
+		$consume->closeCursor();
+		if ($consumedRows !== 1) {
+			return [
+				'success' => false,
+				'error' => 'Ungültiger oder bereits genutzter Dreh-Token. Bitte Seite neu laden.'
+			];
 		}
 
 		$cooldownTime = date('Y-m-d H:i:s', strtotime('-' . $cooldownHours . ' hours'));
@@ -549,15 +650,15 @@ class RewardService {
 
 		$totalWeight = 0;
 		foreach ($prizes as $prize) {
-			$totalWeight += (int)$prize['weight'];
+			$totalWeight += max(1, (int)$prize['weight']);
 		}
 
-		$random = mt_rand(1, max(1, $totalWeight));
+		$random = random_int(1, max(1, $totalWeight));
 		$accumulatedWeight = 0;
 		$selectedPrize = $prizes[0];
 
 		foreach ($prizes as $prize) {
-			$accumulatedWeight += $prize['weight'];
+			$accumulatedWeight += max(1, (int)$prize['weight']);
 			if ($random <= $accumulatedWeight) {
 				$selectedPrize = $prize;
 				break;
@@ -763,6 +864,12 @@ class RewardService {
 	}
 
 	public function joinTraining(int $trainingId, string $userId): array {
+		return $this->withLock('training:' . $trainingId, function () use ($trainingId, $userId) {
+			return $this->joinTrainingLocked($trainingId, $userId);
+		}, 'Die Schulung wird gerade bearbeitet. Bitte erneut versuchen.');
+	}
+
+	private function joinTrainingLocked(int $trainingId, string $userId): array {
 		$query = $this->db->prepare('SELECT * FROM *PREFIX*reward_trainings WHERE id = ?');
 		$result = $query->execute([$trainingId]);
 		$training = $result->fetch();
@@ -803,6 +910,12 @@ class RewardService {
 	}
 
 	public function completeTraining(int $trainingId, string $adminId): array {
+		return $this->withLock('training:' . $trainingId, function () use ($trainingId, $adminId) {
+			return $this->completeTrainingLocked($trainingId, $adminId);
+		}, 'Die Schulung wird gerade bearbeitet. Bitte erneut versuchen.');
+	}
+
+	private function completeTrainingLocked(int $trainingId, string $adminId): array {
 		$query = $this->db->prepare('SELECT * FROM *PREFIX*reward_trainings WHERE id = ?');
 		$result = $query->execute([$trainingId]);
 		$training = $result->fetch();

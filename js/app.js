@@ -194,7 +194,7 @@ async function loadRewards() {
 					<div class="rewardhub-reward-points">${reward.points}</div>
 					<div class="rewardhub-reward-name">${escapeHtml(reward.reward)}</div>
 				`;
-				rewardElement.addEventListener('click', () => redeemReward(reward.id));
+				rewardElement.addEventListener('click', () => redeemReward(reward));
 				rewardsContainer.appendChild(rewardElement);
 			});
 		}
@@ -208,6 +208,8 @@ async function loadLeaderboard() {
 		const response = await rhFetch(OC.generateUrl('/apps/rewardhub/leaderboard'));
 		const data = await response.json();
 
+		const section = document.getElementById('rewardhub-leaderboard-section');
+		if (section) section.hidden = data.enabled === false;
 		if (data.leaderboard) {
 			leaderboardEntries = data.leaderboard;
 			renderLeaderboard();
@@ -311,7 +313,13 @@ async function claimSeasonalEvent(eventId) {
 	}
 }
 
-async function redeemReward(rewardId) {
+let redeemInFlight = false;
+
+async function redeemReward(reward) {
+	if (redeemInFlight) return;
+	if (!confirm(`Möchtest du "${reward.reward}" für ${reward.points} Punkte einlösen?`)) return;
+	redeemInFlight = true;
+	const rewardId = reward.id;
 	try {
 		const response = await rhFetch(OC.generateUrl('/apps/rewardhub/redeem'), {
 			method: 'POST',
@@ -332,6 +340,8 @@ async function redeemReward(rewardId) {
 	} catch (error) {
 		console.error('Fehler beim Einlösen der Belohnung:', error);
 		alert('Fehler beim Einlösen der Belohnung');
+	} finally {
+		redeemInFlight = false;
 	}
 }
 

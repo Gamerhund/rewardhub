@@ -25,6 +25,21 @@ class AdminController extends Controller {
 		$this->userSession = $userSession;
 	}
 
+	private const MAX_POINTS = 1000000;
+
+	/** Getrimmter Text oder null, wenn leer oder zu lang. */
+	private function cleanText(string $value, int $maxLength): ?string {
+		$value = trim($value);
+		if ($value === '' || mb_strlen($value, 'UTF-8') > $maxLength) {
+			return null;
+		}
+		return $value;
+	}
+
+	private function invalid(string $message): DataResponse {
+		return new DataResponse(['error' => $message], 400);
+	}
+
 	private function checkAdmin(): bool {
 		$user = $this->userSession->getUser();
 		return $user !== null && $this->rewardService->isAdmin($user->getUID());
@@ -91,7 +106,20 @@ class AdminController extends Controller {
 		if (!$this->checkAdmin()) {
 			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
 		}
-		$this->rewardService->setLevels($levels);
+		$clean = [];
+		foreach ($levels as $level) {
+			if (!is_array($level)) {
+				return $this->invalid('Ungültige Rangliste');
+			}
+			$name = $this->cleanText((string)($level['name'] ?? ''), 64);
+			$minPoints = filter_var($level['min_points'] ?? null, FILTER_VALIDATE_INT);
+			$order = filter_var($level['order'] ?? null, FILTER_VALIDATE_INT);
+			if ($name === null || $minPoints === false || $minPoints < 0 || $minPoints > self::MAX_POINTS || $order === false) {
+				return $this->invalid('Jeder Rang braucht einen Namen (max. 64 Zeichen) und gültige Punkte');
+			}
+			$clean[] = ['name' => $name, 'min_points' => $minPoints, 'order' => $order];
+		}
+		$this->rewardService->setLevels($clean);
 		return new DataResponse(['success' => true]);
 	}
 
@@ -105,6 +133,10 @@ class AdminController extends Controller {
 	public function addWheelPrize(string $name, int $points, int $weight): DataResponse {
 		if (!$this->checkAdmin()) {
 			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+		}
+		$name = $this->cleanText($name, 200);
+		if ($name === null || $points < 0 || $points > self::MAX_POINTS || $weight < 1 || $weight > 1000) {
+			return $this->invalid('Preis braucht einen Namen (max. 200 Zeichen), Punkte ab 0 und ein Gewicht von 1 bis 1000');
 		}
 		$this->rewardService->addWheelPrize($name, $points, $weight);
 		return new DataResponse(['success' => true]);
@@ -122,6 +154,10 @@ class AdminController extends Controller {
 		if (!$this->checkAdmin()) {
 			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
 		}
+		$reward = $this->cleanText($reward, 200);
+		if ($reward === null || $points < 1 || $points > self::MAX_POINTS) {
+			return $this->invalid('Belohnung braucht einen Namen (max. 200 Zeichen) und mindestens 1 Punkt');
+		}
 		$this->rewardService->addReward($points, $reward);
 		return new DataResponse(['success' => true]);
 	}
@@ -138,6 +174,10 @@ class AdminController extends Controller {
 		if (!$this->checkAdmin()) {
 			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
 		}
+		$name = $this->cleanText($name, 64);
+		if ($name === null || $minPoints < 0 || $minPoints > self::MAX_POINTS) {
+			return $this->invalid('Rang braucht einen Namen (max. 64 Zeichen) und Punkte ab 0');
+		}
 		$this->rewardService->addLevel($name, $minPoints, $order);
 		return new DataResponse(['success' => true]);
 	}
@@ -153,6 +193,12 @@ class AdminController extends Controller {
 	public function createTraining(string $title, int $points, int $maxParticipants, string $distribution, ?string $calendarEventId = null): DataResponse {
 		if (!$this->checkAdmin()) {
 			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+		}
+		$title = $this->cleanText($title, 200);
+		if ($title === null || $points < 1 || $points > self::MAX_POINTS || $maxParticipants < 1 || $maxParticipants > 10000
+			|| !in_array($distribution, ['equal', 'first_only', 'top_three'], true)
+			|| ($calendarEventId !== null && mb_strlen($calendarEventId, 'UTF-8') > 255)) {
+			return $this->invalid('Schulung: Titel (max. 200 Zeichen), Punkte ab 1, Teilnehmer ab 1 und eine gültige Verteilung angeben');
 		}
 		$user = $this->userSession->getUser();
 		$id = $this->rewardService->createTraining($title, $points, $maxParticipants, $distribution, $user->getUID(), $calendarEventId);
@@ -194,6 +240,9 @@ class AdminController extends Controller {
 		if (!$this->checkAdmin()) {
 			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
 		}
+		if (!$this->rewardService->userExists($uid)) {
+			return $this->invalid('Benutzer nicht gefunden');
+		}
 		$this->rewardService->toggleUserVisibility($uid);
 		return new DataResponse(['success' => true]);
 	}
@@ -208,6 +257,21 @@ class AdminController extends Controller {
 	public function addBadge(string $name, string $description, string $conditionType, int $threshold, ?string $reasonFilter = null): DataResponse {
 		if (!$this->checkAdmin()) {
 			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+		}
+		$name = $this->cleanText($name, 128);
+		$description = trim($description);
+		if ($name === null || mb_strlen($description, 'UTF-8') > 255
+			|| !in_array($conditionType, ['points_total', 'activity_count', 'reason_count'], true)
+			|| $threshold < 1 || $threshold > self::MAX_POINTS) {
+			return $this->invalid('Abzeichen: Name (max. 128 Zeichen), gültige Bedingung und Schwellenwert ab 1 angeben');
+		}
+		if ($conditionType === 'reason_count') {
+			$reasonFilter = $this->cleanText((string)$reasonFilter, 255);
+			if ($reasonFilter === null) {
+				return $this->invalid('Für „bestimmter Grund“ muss ein Suchtext angegeben werden');
+			}
+		} else {
+			$reasonFilter = null;
 		}
 		$this->rewardService->addBadge($name, $description, $conditionType, $threshold, $reasonFilter);
 		return new DataResponse(['success' => true]);

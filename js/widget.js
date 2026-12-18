@@ -248,6 +248,10 @@ async function loadLeaderboard() {
 		const res = await rhFetch(OC.generateUrl('/apps/rewardhub/leaderboard'));
 		const data = await res.json();
 
+		if (data.enabled === false) {
+			container.innerHTML = '<div class="rewardhub-widget-loading">Die Rangliste ist ausgeschaltet.</div>';
+			return;
+		}
 		if (data.leaderboard && data.leaderboard.length > 0) {
 			container.innerHTML = '';
 			data.leaderboard.forEach(entry => {
@@ -639,11 +643,15 @@ async function loadRewardsShop() {
 	}
 }
 
+let widgetRedeemInFlight = false;
+
 async function executeRedeem(rewardId, rewardName, pointsCost) {
+	if (widgetRedeemInFlight) return;
 	if (!confirm(`Möchtest du "${rewardName}" für ${pointsCost} Punkte einlösen?`)) {
 		return;
 	}
 
+	widgetRedeemInFlight = true;
 	try {
 		const res = await rhFetch(OC.generateUrl('/apps/rewardhub/redeem'), {
 			method: 'POST',
@@ -661,5 +669,7 @@ async function executeRedeem(rewardId, rewardName, pointsCost) {
 		}
 	} catch (e) {
 		alert('Fehler bei der Anfrage');
+	} finally {
+		widgetRedeemInFlight = false;
 	}
 }

@@ -73,7 +73,11 @@ class RewardsController extends Controller {
 			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
 		}
 
-		$this->rewardService->awardPoints($userId, $points, $reason, $user->getUID(), $comment);
+		$error = $this->validateAward($userId, $points, $reason, $comment);
+		if ($error !== null) {
+			return new DataResponse(['error' => $error], 400);
+		}
+		$this->rewardService->awardPoints($userId, $points, trim($reason), $user->getUID(), $comment);
 		return new DataResponse(['success' => true]);
 	}
 
@@ -87,14 +91,39 @@ class RewardsController extends Controller {
 			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
 		}
 
-		$this->rewardService->awardPoints($userId, -$points, $reason, $user->getUID(), $comment);
+		$error = $this->validateAward($userId, $points, $reason, $comment);
+		if ($error !== null) {
+			return new DataResponse(['error' => $error], 400);
+		}
+		$this->rewardService->awardPoints($userId, -$points, trim($reason), $user->getUID(), $comment);
 		return new DataResponse(['success' => true]);
+	}
+
+	private function validateAward(string $userId, int $points, string $reason, ?string $comment): ?string {
+		if (!$this->rewardService->userExists($userId)) {
+			return 'Benutzer nicht gefunden';
+		}
+		if ($points < 1 || $points > 1000000) {
+			return 'Punkte müssen zwischen 1 und 1.000.000 liegen';
+		}
+		$reason = trim($reason);
+		if ($reason === '' || mb_strlen($reason, 'UTF-8') > 255) {
+			return 'Grund fehlt oder ist länger als 255 Zeichen';
+		}
+		if ($comment !== null && mb_strlen($comment, 'UTF-8') > 2000) {
+			return 'Kommentar ist länger als 2000 Zeichen';
+		}
+		return null;
 	}
 
 	#[NoAdminRequired]
 	public function getLeaderboard(): DataResponse {
+		// Admin-Schalter "Rangliste anzeigen" (Allgemeine Einstellungen)
+		if ($this->rewardService->getConfig('leaderboard_enabled', '1') !== '1') {
+			return new DataResponse(['enabled' => false, 'leaderboard' => []]);
+		}
 		$leaderboard = $this->rewardService->getLeaderboard();
-		return new DataResponse(['leaderboard' => $leaderboard]);
+		return new DataResponse(['enabled' => true, 'leaderboard' => $leaderboard]);
 	}
 
 	#[NoAdminRequired]

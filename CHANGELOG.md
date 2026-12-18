@@ -2,7 +2,28 @@
 
 Alle nennenswerten Änderungen an RewardHub stehen hier. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
-## [1.6.1] - Unreleased
+## [1.6.2] - 2026-12-18
+
+### Sicherheit
+- Glücksrad: Parallele Anfragen (mehrere Tabs, Skript) konnten mehrfach drehen und mehrfach Punkte gewinnen. Drehen läuft jetzt unter einer datenbankweiten Sperre, der Dreh-Token wird atomar verbraucht und ist Pflicht
+- Einlösen: Parallele Anfragen konnten dieselben Punkte mehrfach ausgeben (Kontostand ins Minus). Einlösen läuft jetzt unter Sperre
+- Schulungen: Anmelden und Abschließen unter Sperre (keine Überbuchung, keine doppelte Punktevergabe bei Doppelklick)
+- Dreh-Token: Das Widget legte alle 30 Sekunden einen neuen Token an, die Tabelle wuchs unbegrenzt. Jetzt höchstens ein offener Token pro Benutzer
+- Zufall beim Glücksrad über `random_int` (kryptografisch sicher) statt `mt_rand`; Gewichte serverseitig wie in der Anzeige (mindestens 1)
+- Admin-Eingaben werden geprüft: Belohnungen ab 1 Punkt (negative Werte hätten beim Einlösen Punkte geschenkt), Glücksrad-Gewicht 1–1000, Längen passend zu den Datenbankspalten, nur bekannte Verteilungen und Abzeichen-Bedingungen
+- Punkte vergeben/abziehen nur an existierende Benutzer, nur positive Werte (negative Werte drehten „Abziehen“ in „Vergeben“ um)
+- Deaktivierte Konten erscheinen nicht mehr in der Rangliste
+- Abzeichen werden bei gleichzeitigen Punktebuchungen nicht doppelt eingetragen
+
+### Behoben
+- Admin-Schalter „Rangliste anzeigen“ hatte keine Wirkung; ausgeschaltet wird die Rangliste jetzt in Hauptseite und Widget ausgeblendet
+- Belohnungen auf der Hauptseite wurden mit einem einzigen Klick ohne Rückfrage eingelöst; jetzt mit Bestätigung und Schutz gegen Doppelklick (auch im Widget)
+- `info.xml` nach App-Store-Schema korrigiert (Datenbanken unter `dependencies`), englische Beschreibung, Links zu Repository und Issues
+
+### Hinzugefügt
+- `scripts/build-release.sh` baut das App-Store-Paket nur aus committeten Dateien und bricht ab, falls private Notizen darin landen würden
+
+## [1.6.1] - 2026-12-18
 
 ### Behoben
 - Normale Mitarbeiter (keine Admins) bekamen bei allen Aufrufen (Punkte, Rangliste, Glücksrad, Türchen, persönliche Übersicht) einen 403-Fehler: Nutzer-Endpunkte tragen jetzt `#[NoAdminRequired]`

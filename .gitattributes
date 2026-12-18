@@ -1,0 +1,11 @@
+# Nicht ins Release-Paket (git archive / scripts/build-release.sh)
+.github export-ignore
+.gitattributes export-ignore
+.gitignore export-ignore
+.nextcloudignore export-ignore
+CONTRIBUTING.md export-ignore
+scripts export-ignore
+tests export-ignore
+
+# Shell-Skripte immer mit LF, sonst laufen sie unter Windows-Checkout nicht
+*.sh text eol=lf

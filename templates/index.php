@@ -87,7 +87,7 @@ style('rewardhub', 'style');
 				</div>
 			</div>
 
-			<div class="rewardhub-leaderboard-section">
+			<div class="rewardhub-leaderboard-section" id="rewardhub-leaderboard-section">
 				<h3>Rangliste</h3>
 				<label class="rewardhub-sort-control" for="rewardhub-public-leaderboard-sort">
 					Sortieren
