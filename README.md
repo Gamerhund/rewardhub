@@ -74,6 +74,6 @@ Wenn dir RewardHub nützlich ist, würde ich mich über deine Unterstützung fre
 
  [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/J3J11Z8R2F)
 - ☕ Ko-fi: [https://ko-fi.com/gamerhund](https://ko-fi.com/gamerhund)
-- ₿ Bitcoin: `bc1qha4h4vvykgcvzdgc5auueqhq0lf4glstrs0cy`
+- ₿ Bitcoin: `bc1q6aa0a2npu5j8z2yjfcldt4zztlmzz2fh8cnl0a`
 
 Danke für deine Unterstützung! 💚
