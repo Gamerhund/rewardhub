@@ -1,0 +1,59 @@
+name: Fehler melden
+description: Etwas funktioniert nicht wie erwartet
+labels: ["bug"]
+body:
+  - type: textarea
+    id: was
+    attributes:
+      label: Was passiert?
+      description: Kurz beschreiben, was falsch läuft.
+    validations:
+      required: true
+  - type: textarea
+    id: schritte
+    attributes:
+      label: So kann man's nachstellen
+      placeholder: |
+        1. Dashboard öffnen
+        2. Im Widget auf „Glücksrad“ klicken
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: erwartet
+    attributes:
+      label: Was hättest du erwartet?
+  - type: input
+    id: version
+    attributes:
+      label: RewardHub-Version
+      placeholder: "1.9.0"
+    validations:
+      required: true
+  - type: input
+    id: nextcloud
+    attributes:
+      label: Nextcloud-Version
+      placeholder: "34.0.7"
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser
+      placeholder: "Firefox 146, Chrome 143, ..."
+  - type: dropdown
+    id: rolle
+    attributes:
+      label: Tritt es als Admin oder als normaler Benutzer auf?
+      options:
+        - nur als normaler Benutzer
+        - nur als Admin
+        - bei beiden
+        - weiß ich nicht
+  - type: textarea
+    id: log
+    attributes:
+      label: Log-Auszug
+      description: Aus `nextcloud.log` oder der Browser-Konsole. Bitte keine Passwörter oder Tokens mitkopieren.
+      render: text

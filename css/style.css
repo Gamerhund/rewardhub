@@ -405,7 +405,6 @@
 	.rewardhub-sort-select { max-width: 100%; }
 }
 
-/* Saisonkalender über die volle Breite statt in einer 300-px-Spalte */
 .rewardhub-seasonal-section {
 	grid-column: 1 / -1;
 	margin: 0;

@@ -9,9 +9,7 @@ const vm = require('node:vm');
 const domainSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'domain.js'), 'utf8');
 const seasonalSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'seasonal.js'), 'utf8');
 
-// Minimaler DOM-Ersatz: nur, was decorate() in seasonal.js braucht (Klassen, Kinder,
-// querySelector über '.klasse'-Listen, style.setProperty), damit die Motiv-Einhängung
-// gegen echtes Verhalten geprüft werden kann statt nur gegen das data-seasonal-theme-Attribut.
+// Minimaler DOM-Ersatz für decorate()
 class FakeElement {
 	constructor(tagName, classNames = []) {
 		this.tagName = tagName;
@@ -28,9 +26,6 @@ class FakeElement {
 		};
 	}
 
-	// seasonal.js sets `element.className = 'a b'` directly (not via classList.add), so this
-	// accessor must mirror the browser and keep _classes in sync, or querySelector/contains
-	// would silently never find anything the production code actually creates.
 	get className() { return Array.from(this._classes).join(' '); }
 	set className(value) { this._classes = new Set(String(value).split(/\s+/).filter(Boolean)); }
 
@@ -82,8 +77,7 @@ async function loadSeasonalDesign(settings, dateString) {
 			return fixedTime;
 		}
 	}
-	// Kopfzeilen-Klasse je Ansicht, wie in templates/index.php, widget.php, personal.php.
-	// rewardhub-admin bekommt bewusst keine: die Admin-Seite zeigt keine Motive.
+	// Admin-Seite hat keinen Motiv-Kopf
 	const HEADER_CLASS = {
 		'rewardhub-app': 'rewardhub-header',
 		'rewardhub-widget': 'rewardhub-widget-header',
@@ -151,38 +145,37 @@ test('applies the theme to a dashboard widget mounted later without a second req
 	assert.equal(calls.length, 1);
 });
 
-test('decorates every header with motifs that all exist in the registry (no silent gaps)', async () => {
+test('decorates the header with SVG motifs', async () => {
 	const { headers } = await loadSeasonalDesign({ enabled: true, themes: { christmas: true } }, '2026-12-12');
 	const layer = headers['rewardhub-app'].children.find(c => c._classes.has('rh-season-decor'));
-	assert.ok(layer, 'decor layer should be inserted into the header');
-	assert.ok(layer.children.length > 0, 'christmas should produce at least one motif');
+	assert.ok(layer, 'decor layer missing');
+	assert.ok(layer.children.length > 0, 'no motifs');
 	for (const deco of layer.children) {
-		assert.ok(deco.innerHTML && deco.innerHTML.startsWith('<svg'), 'every placed motif must resolve to real SVG markup, not be silently skipped');
+		assert.ok(deco.innerHTML && deco.innerHTML.startsWith('<svg'), 'motif without SVG');
 	}
 	assert.equal(headers['rewardhub-app'].classList.contains('rh-has-season-decor'), true);
 });
 
-test('gives the compact dashboard widget fewer and smaller motifs than the full-size header', async () => {
+test('uses fewer motifs in the compact widget', async () => {
 	const { headers } = await loadSeasonalDesign({ enabled: true, themes: { christmas: true } }, '2026-12-12');
 	const appLayer = headers['rewardhub-app'].children.find(c => c._classes.has('rh-season-decor'));
 	const widgetLayer = headers['rewardhub-widget'].children.find(c => c._classes.has('rh-season-decor'));
-	assert.ok(widgetLayer.children.length < appLayer.children.length, 'the small dashboard tile should show fewer motifs than the full page');
+	assert.ok(widgetLayer.children.length < appLayer.children.length, 'widget should show fewer motifs');
 });
 
-test('clears old motifs instead of stacking a second layer when applied again', async () => {
+test('replaces the motif layer when applied again', async () => {
 	const { roots, headers, window } = await loadSeasonalDesign({ enabled: true, themes: { christmas: true } }, '2026-12-12');
 	await window.RewardHubSeasonal.apply(roots['rewardhub-app']);
 	const layers = headers['rewardhub-app'].children.filter(c => c._classes.has('rh-season-decor'));
-	assert.equal(layers.length, 1, 'reapplying must replace the motif layer, not add a second one');
+	assert.equal(layers.length, 1, 'duplicate decor layer');
 });
 
-test('places no motifs on the admin page, which has no themed header', async () => {
+test('leaves the admin page without motifs', async () => {
 	const { roots } = await loadSeasonalDesign({ enabled: true, themes: { christmas: true } }, '2026-12-12');
-	// rewardhub-admin has no header child at all; decorate() must not throw when it finds nothing.
 	assert.equal(roots['rewardhub-admin'].children.length, 0);
 });
 
-test('every season has a non-empty, deterministic decoration plan with valid fields', () => {
+test('builds a stable decoration plan for every season', () => {
 	const domainWindow = {};
 	vm.runInNewContext(domainSource, { window: domainWindow, Date, Intl, Math, Object, String, Number });
 	const domain = domainWindow.RewardHubDomain;
@@ -201,11 +194,7 @@ test('every season has a non-empty, deterministic decoration plan with valid fie
 	}
 });
 
-test('every season resolves all its motifs to real SVG markup when actually decorated', async () => {
-	// One date per theme that domain.getThemeForDate() is known to pick for that theme,
-	// so this exercises the real apply()->decorate() path end to end instead of just
-	// domain.js's plan shape. Catches a motif name that exists in domain.js but was
-	// renamed or forgotten in seasonal.js's MOTIFS registry.
+test('renders a known SVG for every motif of every season', async () => {
 	const datesByTheme = {
 		spring: '2026-03-15',
 		summer: '2026-07-01',
@@ -224,7 +213,7 @@ test('every season resolves all its motifs to real SVG markup when actually deco
 		assert.ok(layer, `${theme}: decor layer should be inserted`);
 		assert.ok(layer.children.length > 0, `${theme}: should place at least one motif`);
 		for (const deco of layer.children) {
-			assert.ok(deco.innerHTML && deco.innerHTML.startsWith('<svg'), `${theme}: motif "${[...deco._classes].join(' ')}" must resolve to real SVG, not be silently skipped`);
+			assert.ok(deco.innerHTML && deco.innerHTML.startsWith('<svg'), `${theme}: motif without SVG`);
 		}
 	}
 });

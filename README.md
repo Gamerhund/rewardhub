@@ -2,7 +2,9 @@
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPLv3-blue.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/Version-1.8.0-green.svg)](appinfo/info.xml)
-[![Nextcloud](https://img.shields.io/badge/Nextcloud-33--34-0082C9.svg)](https://nextcloud.com)
+[![Nextcloud](https://img.shields.io/badge/Nextcloud-33--35-0082C9.svg)](https://nextcloud.com)
+[![CI](https://github.com/Gamerhund/rewardhub/actions/workflows/ci.yml/badge.svg)](https://github.com/Gamerhund/rewardhub/actions/workflows/ci.yml)
+[![Security](https://github.com/Gamerhund/rewardhub/actions/workflows/security.yml/badge.svg)](https://github.com/Gamerhund/rewardhub/actions/workflows/security.yml)
 
 Gamification für Nextcloud – Punkte, Ränge, Glücksrad und Belohnungen für dein Team.
 
@@ -45,16 +47,30 @@ Bonus-Aufgaben gelten standardmäßig ganzjährig. Unter „Erweitert“ lassen 
 
 | Dokumentation | Für wen |
 |---|---|
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Ablauf für Pull Requests |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Ablauf für Pull Requests, Review-Kriterien |
+| [SECURITY.md](SECURITY.md) | Lücken melden, wie RewardHub abgesichert ist |
+| [CHANGELOG.md](CHANGELOG.md) | Änderungen je Version |
 
 ---
 
 ## 🤝 Beitragen
 
-Contributions sind willkommen! Bitte lies [CONTRIBUTING.md](CONTRIBUTING.md), bevor du anfängst. Für Bugs und Feature-Wünsche nutze die [Issues](https://github.com/Gamerhund/rewardhub/issues).
+Contributions sind willkommen! Bitte lies [CONTRIBUTING.md](CONTRIBUTING.md) bevor du anfängst – dort stehen Branch-Namen, Tests und Review-Kriterien. Für Bugs und Feature-Wünsche nutze die [Issues](https://github.com/Gamerhund/rewardhub/issues), Sicherheitslücken bitte wie in [SECURITY.md](SECURITY.md) beschrieben.
 
 ---
 
 ## 📄 Lizenz
 
 [AGPL-3.0](LICENSE) © 2026 Jonas (Gamerhund)
+
+---
+
+## ☕ Projekt unterstützen
+
+Wenn dir RewardHub nützlich ist, würde ich mich über deine Unterstützung freuen – sie hilft mir, neue Features zu entwickeln, Bugs zu beheben und das Projekt langfristig zu pflegen.
+
+ [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/J3J11Z8R2F)
+- ☕ Ko-fi: [https://ko-fi.com/gamerhund](https://ko-fi.com/gamerhund)
+- ₿ Bitcoin: `bc1qha4h4vvykgcvzdgc5auueqhq0lf4glstrs0cy`
+
+Danke für deine Unterstützung! 💚

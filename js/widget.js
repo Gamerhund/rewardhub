@@ -119,9 +119,8 @@ function setupWidget(container) {
 		`;
 	}
 
-	// Glücksrad- und Shop-Fenster aus der Dashboard-Kachel lösen: Nextcloud gibt den
-	// Kacheln einen backdrop-filter. Firefox macht position:fixed dann relativ zur Kachel,
-	// das Fenster wäre nur so groß wie die Kachel. Direkt unter <body> ist es bildschirmfüllend.
+	// Dialoge nach <body>: die Dashboard-Kachel hat backdrop-filter, Firefox setzt
+	// position:fixed sonst relativ zur Kachel.
 	moveModalsToBody(container);
 
 	const widgetRoot = container.classList.contains('rewardhub-widget')
@@ -221,7 +220,6 @@ async function loadWidgetData() {
 	}
 }
 
-// "Bonus" ist standardmäßig aus; der Eintrag erscheint erst, wenn ein Admin ihn einschaltet.
 async function loadBonusState() {
 	const link = document.getElementById('rewardhub-widget-app-link');
 	if (!link) return;
@@ -379,7 +377,6 @@ function checkSpinButtonState() {
 		return;
 	}
 
-	// Gewinnmeldung stehen lassen, bis das Fenster neu geöffnet wird.
 	if (widgetState.showingResult) {
 		btn.disabled = !(status.enabled && status.can_spin && status.current_points >= status.min_points);
 		return;

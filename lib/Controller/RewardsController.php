@@ -13,10 +13,6 @@ use OCP\AppFramework\Http\TemplateResponse;
 use OCP\IRequest;
 use OCP\IUserSession;
 
-/**
- * Nutzer-Endpunkte. Ohne #[NoAdminRequired] lässt Nextcloud nur Admins zu – normale
- * Mitarbeiter bekämen bei jedem Aufruf 403. Admin-Aktionen prüfen isAdmin() selbst.
- */
 class RewardsController extends Controller {
 	private RewardService $rewardService;
 	private IUserSession $userSession;
@@ -122,7 +118,6 @@ class RewardsController extends Controller {
 
 	#[NoAdminRequired]
 	public function getLeaderboard(): DataResponse {
-		// Admin-Schalter "Rangliste anzeigen" (Allgemeine Einstellungen)
 		if ($this->rewardService->getConfig('leaderboard_enabled', '1') !== '1') {
 			return new DataResponse(['enabled' => false, 'leaderboard' => []]);
 		}
@@ -198,7 +193,6 @@ class RewardsController extends Controller {
 		if (!$user) {
 			return new DataResponse(['error' => 'Nicht eingeloggt'], 401);
 		}
-		// Bonus ist standardmäßig aus (Administration → Allgemeine Einstellungen).
 		if (!$this->bonusEnabled()) {
 			return new DataResponse(['enabled' => false, 'events' => []]);
 		}

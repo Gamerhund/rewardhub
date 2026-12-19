@@ -47,12 +47,10 @@ class RewardWidget implements IWidget, IIconWidget {
 	}
 
 	public function getUrl(): string {
-		// Hauptseite mit Saisonkalender (Türchen), Glücksrad und Rangliste.
 		return $this->urlGenerator->linkToRouteAbsolute('rewardhub.Rewards.index');
 	}
 
 	public function load(): void {
-		// widget.js braucht RewardHubDomain (HTML-Escaping, Saisonlogik) und RewardHubSeasonal.
 		\OCP\Util::addScript('rewardhub', 'domain');
 		\OCP\Util::addScript('rewardhub', 'seasonal');
 		\OCP\Util::addScript('rewardhub', 'widget');

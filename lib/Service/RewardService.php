@@ -15,7 +15,7 @@ use OCP\Notification\IManager;
 class RewardService {
 	private const SEASONAL_THEMES = ['spring', 'summer', 'autumn', 'winter', 'easter', 'halloween', 'christmas', 'silvester', 'newyear'];
 	private const CALENDAR_DOORS = ['christmas' => 23, 'easter' => 4, 'halloween' => 8];
-	// "bonus" = Bonus-Aufgabe ohne Zeitraum: ganzjährig offen, keine Türchen.
+	// Bonus-Aufgaben ohne Zeitraum, immer offen
 	private const BONUS_SEASON = 'bonus';
 	private const SEASON_LABELS = [
 		'spring' => 'Frühling', 'summer' => 'Sommer', 'autumn' => 'Herbst', 'winter' => 'Winter',
@@ -49,10 +49,8 @@ class RewardService {
 	}
 
 	/**
-	 * Datenbankweite Sperre über den UNIQUE-Index von reward_config.
-	 * Verhindert, dass parallele Anfragen (Doppelklick, mehrere Tabs, Skript) dieselbe
-	 * Aktion mehrfach ausführen, z. B. zweimal drehen oder Punkte doppelt ausgeben.
-	 * Nicht innerhalb einer offenen Transaktion verwenden.
+	 * Sperre über den UNIQUE-Index auf reward_config.config_key, gegen parallele
+	 * Anfragen (doppelt drehen, doppelt einlösen). Nicht in einer Transaktion aufrufen.
 	 */
 	private function withLock(string $scope, callable $callback, string $busyMessage): array {
 		$key = 'lock:' . md5($scope);
@@ -68,9 +66,7 @@ class RewardService {
 		}
 	}
 
-	/**
-	 * Fügt eine Zeile ein; false, wenn ein UNIQUE-Index sie schon kennt.
-	 */
+	/** false, wenn die Zeile wegen eines UNIQUE-Index schon existiert */
 	private function insertUnique(string $table, array $values): bool {
 		$qb = $this->db->getQueryBuilder();
 		$qb->insert($table);
@@ -93,7 +89,7 @@ class RewardService {
 			if ($this->insertUnique('reward_config', ['config_key' => $key, 'config_value' => (string)time()])) {
 				return true;
 			}
-			// Verwaiste Sperre (Abbruch mitten in der Aktion) nach 60 Sekunden freigeben.
+			// hängengebliebene Sperre nach 60 s freigeben
 			$query = $this->db->prepare('SELECT config_value FROM *PREFIX*reward_config WHERE config_key = ?');
 			$result = $query->execute([$key]);
 			$row = $result->fetch();
@@ -551,10 +547,7 @@ class RewardService {
 		];
 	}
 
-	/**
-	 * Ein offener Dreh-Token pro Benutzer. Das Widget fragt den Status alle 30 Sekunden ab;
-	 * früher entstand dabei jedes Mal ein neuer Token und die Tabelle wuchs unbegrenzt.
-	 */
+	// Ein offener Token pro Benutzer, das Widget fragt den Status alle 30 s ab.
 	private function getOrCreateWheelToken(string $userId): string {
 		$minCreated = date('Y-m-d H:i:s', time() - 86400);
 		$query = $this->db->prepare('SELECT token FROM *PREFIX*reward_wheel_tokens WHERE user = ? AND used = 0 AND created_at > ? ORDER BY id DESC LIMIT 1');
@@ -604,7 +597,7 @@ class RewardService {
 			];
 		}
 
-		// Token atomar verbrauchen: nur eine Anfrage kann used von 0 auf 1 setzen.
+		// atomar: nur eine Anfrage kann used von 0 auf 1 setzen
 		$consume = $this->db->prepare('UPDATE *PREFIX*reward_wheel_tokens SET used = 1 WHERE user = ? AND token = ? AND used = 0 AND created_at > ?');
 		$consumed = $consume->execute([$userId, $token, date('Y-m-d H:i:s', time() - 86400)]);
 		$consumedRows = $consumed->rowCount();

@@ -1,4 +1,4 @@
-# Nicht ins Release-Paket (git archive / scripts/build-release.sh)
+# nicht im Release-Paket
 .github export-ignore
 .gitattributes export-ignore
 .gitignore export-ignore
@@ -6,6 +6,7 @@
 CONTRIBUTING.md export-ignore
 scripts export-ignore
 tests export-ignore
+.sonarcloud.properties export-ignore
 
-# Shell-Skripte immer mit LF, sonst laufen sie unter Windows-Checkout nicht
+# LF, sonst laufen die Skripte nach Windows-Checkout nicht
 *.sh text eol=lf

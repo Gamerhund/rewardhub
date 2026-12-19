@@ -52,7 +52,7 @@ class Version010005Date20260909090000 extends SimpleMigrationStep {
 	}
 
 	public function postSchemaChange(IOutput $output, Closure $schemaClosure, array $options): void {
-		// Übernimmt die bisher fest im Code verdrahteten Regeln als editierbare Startdaten
+		// Startdaten: die vier ursprünglichen Abzeichen
 		$badges = [
 			['Helfer', '10x anderen im Grund "Hilfe" erwähnt', 'reason_count', 10, 'Hilfe'],
 			['Dokumentations-Profi', '50x im Grund "Dokumentation" erwähnt', 'reason_count', 50, 'Dokumentation'],

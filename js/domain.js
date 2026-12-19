@@ -158,9 +158,7 @@
 		});
 	}
 
-	// Saisonale Motive: welche Grafik, wie sie sich bewegt und wie viele davon.
-	// mode: fall = fällt von oben, ground = steht unten am Rand, float = schwebt,
-	// twinkle = funkelt, fly = fliegt quer, sun = Sonne in der Ecke.
+	// mode: fall, ground (unten am Rand), float, twinkle, fly (quer), sun (Ecke oben rechts)
 	const DECORATIONS = Object.freeze({
 		christmas: [
 			{ motif: 'tree', mode: 'ground', count: 3, size: [44, 64] },
@@ -202,7 +200,7 @@
 		]
 	});
 
-	// Kleiner, deterministischer Zufall: gleiche Saison = gleiches Bild, keine Sprünge beim Neuladen.
+	// fester Seed pro Thema, damit die Anordnung beim Neuladen gleich bleibt
 	function seededRandom(seedText) {
 		let seed = 2166136261;
 		for (let i = 0; i < seedText.length; i++) {
@@ -217,11 +215,7 @@
 		};
 	}
 
-	/**
-	 * Liefert die Motive für ein Thema. compact = kleiner Kopf (Dashboard-Widget).
-	 * Motive am Boden und schwebende Motive bleiben am linken oder rechten Rand,
-	 * damit sie den Text in der Mitte nicht verdecken.
-	 */
+	// compact = Widget. Stehende/schwebende Motive nur an den Rändern, nicht über dem Text.
 	function getDecorationPlan(theme, compact = false) {
 		const groups = DECORATIONS[theme];
 		if (!groups) return [];

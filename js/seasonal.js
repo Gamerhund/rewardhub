@@ -3,7 +3,6 @@
 
 	let themePromise = null;
 
-	// Eigene, einfache Vektorgrafiken (keine fremden Bilder). Statischer Inhalt, keine Nutzereingaben.
 	const MOTIFS = Object.freeze({
 		'bat': '<svg viewBox="0 0 64 34"><path d="M32 12c1.5-3 3-6 3.5-8l1.5 5c2.5.3 4.5 1.5 5.5 3.5 4-6 12-9 21-7-5 2-6.5 6-5.5 10.5-4-2-8.5-1-10.5 3-2-3-6.5-3-8.5 0-1-3-3.5-4.5-7-4.5s-6 1.5-7 4.5c-2-3-6.5-3-8.5 0-2-4-6.5-5-10.5-3 1-4.5-.5-8.5-5.5-10.5 9-2 17 1 21 7 1-2 3-3.2 5.5-3.5L28.5 4c.5 2 2 5 3.5 8z" fill="#2b1d35"/><circle cx="29.5" cy="13.5" r="1" fill="#ffd166"/><circle cx="34.5" cy="13.5" r="1" fill="#ffd166"/></svg>',
 		'bunny': '<svg viewBox="0 0 64 80"><g fill="#fff" stroke="#e2d6ca" stroke-width="1.5"><ellipse cx="22" cy="21" rx="7" ry="19" transform="rotate(-10 22 21)"/><ellipse cx="42" cy="21" rx="7" ry="19" transform="rotate(10 42 21)"/><ellipse cx="32" cy="56" rx="22" ry="20"/></g><ellipse cx="22" cy="22" rx="3.2" ry="13" fill="#f7b6c8" transform="rotate(-10 22 22)"/><ellipse cx="42" cy="22" rx="3.2" ry="13" fill="#f7b6c8" transform="rotate(10 42 22)"/><circle cx="24" cy="52" r="2.8" fill="#33302e"/><circle cx="40" cy="52" r="2.8" fill="#33302e"/><circle cx="18" cy="60" r="3.5" fill="#fbd0dc"/><circle cx="46" cy="60" r="3.5" fill="#fbd0dc"/><ellipse cx="32" cy="59" rx="3.2" ry="2.4" fill="#f28fad"/><path d="M32 61.5v3M32 64.5c-2 2-5 2-6 0M32 64.5c2 2 5 2 6 0" stroke="#5c5752" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>',
@@ -30,7 +29,6 @@
 
 	const DECOR_TARGETS = '.rewardhub-header, .rewardhub-widget-header, .rewardhub-personal-header';
 
-	// Hängt die Motive des Themas in den Kopfbereich der Ansicht. Ohne Thema werden alte Motive entfernt.
 	function decorate(root, theme) {
 		if (!root || typeof root.querySelector !== 'function' || !window.RewardHubDomain || !window.RewardHubDomain.getDecorationPlan) return;
 		const target = root.querySelector(DECOR_TARGETS);
@@ -64,7 +62,6 @@
 		target.insertBefore(layer, target.firstChild);
 	}
 
-	// Holt einmal pro Seite die Design-Einstellungen und liefert das heute aktive Thema (oder null).
 	function loadTheme() {
 		if (themePromise) return themePromise;
 		if (!window.OC || !OC.generateUrl || !window.RewardHubDomain) {
@@ -102,7 +99,7 @@
 		roots.forEach(apply);
 	}
 
-	// Das Dashboard-Widget wird erst nach dem Seitenaufbau eingehängt und ruft apply() selbst auf.
+	// das Dashboard-Widget ruft apply() selbst auf, sobald es eingehängt ist
 	window.RewardHubSeasonal = { apply };
 
 	if (document.readyState === 'loading') {

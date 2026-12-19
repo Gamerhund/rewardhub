@@ -390,12 +390,7 @@ a.rewardhub-widget-app-link {
 	text-decoration: none;
 }
 
-/* ---------------------------------------------------------------------------
- * Komplett eingefärbtes Widget im Saison-Design (Wunsch Jonas 18.12.2026):
- * die ganze Kachel bekommt den Verlauf der Hauptseite, nicht nur der Kopf.
- * Zeilen und Buttons liegen als halbtransparente helle Flächen darauf, damit
- * alles auf jedem Verlauf lesbar bleibt (heller wie dunkler Nextcloud-Modus).
- * ------------------------------------------------------------------------- */
+/* Saison-Design: ganze Kachel im Verlauf */
 .rewardhub-widget[data-seasonal-theme="easter"] { --rh-from: #7d8f52; --rh-to: #b49a72; }
 .rewardhub-widget[data-seasonal-theme="halloween"] { --rh-from: #5c3b70; --rh-to: #b65b2b; }
 .rewardhub-widget[data-seasonal-theme="christmas"] { --rh-from: #315c4b; --rh-to: #8f3e43; }
@@ -416,7 +411,6 @@ a.rewardhub-widget-app-link {
 	border-bottom: 1px solid rgba(255, 255, 255, 0.35);
 }
 
-/* Der ganze Kasten ist farbig, der zusätzliche Schein hinter den Motiven entfällt. */
 .rewardhub-widget[data-seasonal-theme] .rewardhub-widget-header .rh-season-decor {
 	background: none;
 }
@@ -474,7 +468,6 @@ a.rewardhub-widget-app-link {
 	color: rgba(255, 255, 255, 0.85);
 }
 
-/* display:flex der Einträge würde sonst das hidden-Attribut (Bonus ausgeschaltet) aushebeln. */
 .rewardhub-widget [hidden] {
 	display: none !important;
 }

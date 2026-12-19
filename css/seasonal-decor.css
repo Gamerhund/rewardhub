@@ -1,10 +1,3 @@
-/*
- * Saisonale Motive (Schneeflocken, Tannen, Osterhasen, Kürbisse, ...) im Kopfbereich
- * von Hauptseite, Dashboard-Widget und persönlicher Übersicht. Gemeinsame Datei, weil
- * alle drei Seiten dieselben Regeln brauchen; befüllt wird sie von js/seasonal.js.
- * Rein dekorativ (aria-hidden, pointer-events: none) und ohne Nutzereingaben.
- */
-
 .rewardhub-header,
 .rewardhub-widget-header,
 .rewardhub-personal-header {
@@ -37,15 +30,10 @@
 	display: block;
 	width: 100%;
 	height: 100%;
-	/* "Sticker"-Schatten: ein dunkler und ein heller Schein zugleich, damit sowohl helle Motive
-	   (Schneeflocke, Funkeln) auf hellem Grund als auch dunkle Motive (Fledermaus) auf dunklem
-	   Grund (Nextclouds Dunkelmodus) lesbar bleiben, ohne pro Thema eigene Farben pflegen zu müssen. */
+	/* auf hellem und dunklem Grund lesbar */
 	filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.28)) drop-shadow(0 0 2px rgba(255, 255, 255, 0.55));
 }
 
-/* Hauptseite hat schon einen farbigen Verlauf im Kopf; Widget und persönliche Übersicht nicht
-   (nur ein schmaler Rand). Ein leichter, themenfarbener Schein macht auch diese beiden "bunter",
-   wie gewünscht, ohne Nextclouds eigene Kopffarbe zu überdecken. */
 .rewardhub-widget-header .rh-season-decor,
 .rewardhub-personal-header .rh-season-decor {
 	background: linear-gradient(135deg, color-mix(in srgb, var(--rh-season-accent, var(--color-primary)) 16%, transparent) 0%, transparent 75%);

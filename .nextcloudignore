@@ -8,3 +8,4 @@ BIG_BRAIN.md
 build/
 scripts/
 .gitattributes
+.sonarcloud.properties

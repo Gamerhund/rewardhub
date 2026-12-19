@@ -46,8 +46,7 @@ class Version010006Date20260909130000 extends SimpleMigrationStep {
 	}
 
 	public function postSchemaChange(IOutput $output, Closure $schemaClosure, array $options): void {
-		// Bereits erfüllte Abzeichen für bestehende Nutzer rückwirkend eintragen,
-		// damit z.B. ein schon sichtbares "Gold"-Abzeichen nach dem Update nicht verschwindet.
+		// Schon erreichte Abzeichen rückwirkend eintragen
 		$badgeQuery = $this->db->prepare('SELECT * FROM *PREFIX*reward_badges');
 		$badgeResult = $badgeQuery->execute([]);
 		$badges = [];

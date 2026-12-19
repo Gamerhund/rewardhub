@@ -1,11 +1,6 @@
 #!/usr/bin/env bash
-# Baut das App-Store-Paket rewardhub-<version>.tar.gz aus dem committeten Stand (HEAD).
-# Es landen nur getrackte Dateien im Paket, private Dateien wie notizen.md oder
-# BIG_BRAIN.md sind nie getrackt und damit ausgeschlossen. Was zusätzlich fehlt,
-# steht in .gitattributes (export-ignore).
-#
-# Aufruf:  scripts/build-release.sh [Pfad/zum/rewardhub.key]
-# Mit Schlüssel wird zusätzlich die Signatur für den App Store ausgegeben.
+# Baut build/rewardhub-<version>.tar.gz aus HEAD (nur getrackte Dateien, siehe .gitattributes).
+# Mit Schlüssel als Argument wird zusätzlich die App-Store-Signatur ausgegeben.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

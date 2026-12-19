@@ -490,7 +490,6 @@
 #rewardhub-admin[data-seasonal-theme="autumn"] { --rh-season-accent: #b45309; }
 #rewardhub-admin[data-seasonal-theme="winter"] { --rh-season-accent: #1d4ed8; }
 
-/* display:flex der Formulargruppen würde sonst das hidden-Attribut aushebeln. */
 .rewardhub-admin [hidden] {
 	display: none !important;
 }

@@ -27,7 +27,6 @@ class AdminController extends Controller {
 
 	private const MAX_POINTS = 1000000;
 
-	/** Getrimmter Text oder null, wenn leer oder zu lang. */
 	private function cleanText(string $value, int $maxLength): ?string {
 		$value = trim($value);
 		if ($value === '' || mb_strlen($value, 'UTF-8') > $maxLength) {
@@ -55,7 +54,6 @@ class AdminController extends Controller {
 			'wheel_min_points' => $this->rewardService->getConfig('wheel_min_points', '100'),
 			'wheel_cooldown_hours' => $this->rewardService->getConfig('wheel_cooldown_hours', '24'),
 			'seasonal_design_enabled' => $this->rewardService->getConfig('seasonal_design_enabled', '1'),
-			// Bonus-Aufgaben sind standardmäßig aus und werden in der Administration eingeschaltet.
 			'bonus_enabled' => $this->rewardService->getConfig('bonus_enabled', '0'),
 			'seasonal_themes' => $this->rewardService->getSeasonalThemes()
 		];

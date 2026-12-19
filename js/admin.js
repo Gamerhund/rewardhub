@@ -833,7 +833,6 @@ async function deleteTraining(id) {
 	}
 }
 
-// Der Tag im Zeitraum ergibt nur bei Weihnachten, Ostern und Halloween Sinn.
 function updateBonusDayField() {
 	const season = document.getElementById('rewardhub-seasonal-season')?.value || 'bonus';
 	const group = document.getElementById('rewardhub-seasonal-door-group');
