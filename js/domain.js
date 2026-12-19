@@ -109,16 +109,21 @@
 		return 'winter';
 	}
 
+	function seasonForMonth(month) {
+		if (month >= 2 && month <= 4) return 'spring';
+		if (month >= 5 && month <= 7) return 'summer';
+		if (month >= 8 && month <= 10) return 'autumn';
+		return 'winter';
+	}
+
 	function getEnabledThemeForDate(inputDate, enabledThemes = {}) {
 		const primary = getThemeForDate(inputDate);
 		if (!primary) return '';
-		if (!Object.prototype.hasOwnProperty.call(enabledThemes, primary) || enabledThemes[primary] === true) return primary;
+		if (!Object.hasOwn(enabledThemes, primary) || enabledThemes[primary] === true) return primary;
 		const date = asLocalCalendarDate(inputDate);
 		const month = date.getUTCMonth();
-		const seasonalFallback = month >= 2 && month <= 4 ? 'spring'
-			: (month >= 5 && month <= 7 ? 'summer'
-				: (month >= 8 && month <= 10 ? 'autumn' : 'winter'));
-		if (seasonalFallback !== primary && (!Object.prototype.hasOwnProperty.call(enabledThemes, seasonalFallback) || enabledThemes[seasonalFallback] === true)) {
+		const seasonalFallback = seasonForMonth(month);
+		if (seasonalFallback !== primary && (!Object.hasOwn(enabledThemes, seasonalFallback) || enabledThemes[seasonalFallback] === true)) {
 			return seasonalFallback;
 		}
 		return '';
@@ -209,7 +214,7 @@
 	function seededRandom(seedText) {
 		let seed = 2166136261;
 		for (let i = 0; i < seedText.length; i++) {
-			seed = Math.imul(seed ^ seedText.charCodeAt(i), 16777619) >>> 0;
+			seed = Math.imul(seed ^ seedText.codePointAt(i), 16777619) >>> 0;
 		}
 		return function () {
 			seed = (seed + 0x6D2B79F5) >>> 0;

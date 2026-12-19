@@ -1,5 +1,5 @@
 function rhFetch(url, options = {}) {
-	options.headers = Object.assign({ 'requesttoken': OC.requestToken }, options.headers || {});
+	options.headers = { 'requesttoken': OC.requestToken, ...options.headers };
 	return fetch(url, options);
 }
 
@@ -12,7 +12,7 @@ let personalTrainings = [];
 document.addEventListener('DOMContentLoaded', function() {
 	const sort = document.getElementById('rewardhub-personal-trainings-sort');
 	if (sort) sort.addEventListener('change', renderPersonalTrainings);
-	loadPersonalData();
+	void loadPersonalData();
 });
 
 async function loadPersonalData() {
@@ -43,7 +43,7 @@ async function loadSummary() {
 			rankBadge.textContent = data.rank ? rhT('Leaderboard position: #{rank}', { rank: data.rank }) : rhT('Not on the leaderboard yet');
 		}
 
-		if (data.next_goal && data.next_goal.goal) {
+		if (data.next_goal?.goal) {
 			const goal = data.next_goal.goal;
 			const remaining = data.next_goal.remaining;
 			const pct = Math.min(100, Math.max(0, ((goal - remaining) / goal) * 100));
@@ -154,6 +154,7 @@ async function loadPersonalTrainings() {
 		personalTrainings = Array.isArray(data.trainings) ? data.trainings : [];
 		renderPersonalTrainings();
 	} catch (e) {
+		console.error('RewardHub:', e);
 		container.innerHTML = `<div style="color: var(--color-text-maxcontrast); font-size: 13px;">${escapeHtml(rhT('Trainings could not be loaded.'))}</div>`;
 	}
 }
@@ -175,7 +176,12 @@ function renderPersonalTrainings() {
 		const isJoined = Array.isArray(training.participants) && training.participants.some(participant => participant.user === user);
 		const isFull = Number(training.current_participants) >= Number(training.max_participants);
 		const disabled = isJoined || isFull;
-		const buttonText = isJoined ? rhT('Already registered') : (isFull ? rhT('Fully booked') : rhT('Join'));
+		let buttonText = rhT('Join');
+		if (isJoined) {
+			buttonText = rhT('Already registered');
+		} else if (isFull) {
+			buttonText = rhT('Fully booked');
+		}
 		card.innerHTML = `
 			<div style="display: flex; justify-content: space-between; width: 100%; align-items: center;">
 				<strong>${escapeHtml(training.title)}</strong>
@@ -206,11 +212,12 @@ async function joinTraining(id, title) {
 		const result = await res.json();
 		if (result.success) {
 			alert(rhT('Registered for the event!'));
-			loadPersonalTrainings();
+			void loadPersonalTrainings();
 		} else {
 			alert(rhT('Error: {error}', { error: result.error || rhT('Registration failed') }));
 		}
 	} catch (e) {
+		console.error('RewardHub:', e);
 		alert(rhT('Registration failed'));
 	}
 }
@@ -230,11 +237,12 @@ async function redeemReward(rewardId, rewardName, pointsCost) {
 
 		if (result.success) {
 			alert(rhT('Redeemed: {reward}!', { reward: rewardName }));
-			loadPersonalData();
+			void loadPersonalData();
 		} else {
 			alert(rhT('Error: {error}', { error: result.error || rhT('Could not be redeemed') }));
 		}
 	} catch (error) {
+		console.error('RewardHub:', error);
 		alert(rhT('Redeeming the reward failed'));
 	}
 }
@@ -242,7 +250,7 @@ async function redeemReward(rewardId, rewardName, pointsCost) {
 function formatDate(dateString) {
 	if (!dateString) return '-';
 	const date = new Date(String(dateString).replace(' ', 'T'));
-	if (isNaN(date.getTime())) return dateString;
+	if (Number.isNaN(date.getTime())) return dateString;
 	return date.toLocaleString(window.RewardHubL10n.locale, {
 		day: '2-digit',
 		month: '2-digit',

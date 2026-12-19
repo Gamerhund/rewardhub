@@ -30,11 +30,11 @@
 	const DECOR_TARGETS = '.rewardhub-header, .rewardhub-widget-header, .rewardhub-personal-header';
 
 	function decorate(root, theme) {
-		if (!root || typeof root.querySelector !== 'function' || !window.RewardHubDomain || !window.RewardHubDomain.getDecorationPlan) return;
+		if (!root || typeof root.querySelector !== 'function' || !window.RewardHubDomain?.getDecorationPlan) return;
 		const target = root.querySelector(DECOR_TARGETS);
 		if (!target) return;
 		Array.from(target.children).forEach(child => {
-			if (child.classList && child.classList.contains('rh-season-decor')) child.remove();
+			if (child.classList?.contains('rh-season-decor')) child.remove();
 		});
 		if (!theme) return;
 		const compact = target.classList.contains('rewardhub-widget-header');
@@ -48,7 +48,7 @@
 			if (!svg) return;
 			const element = document.createElement('span');
 			element.className = 'rh-deco rh-deco-' + item.motif;
-			element.setAttribute('data-mode', item.mode);
+			element.dataset.mode = item.mode;
 			element.style.setProperty('--x', item.x + '%');
 			element.style.setProperty('--y', item.y + '%');
 			element.style.setProperty('--size', item.size + 'px');
@@ -73,7 +73,7 @@
 		})
 			.then(response => response.ok ? response.json() : null)
 			.then(settings => {
-				if (!settings || settings.enabled !== true) return null;
+				if (settings?.enabled !== true) return null;
 				return window.RewardHubDomain.getEnabledThemeForDate(new Date(), settings.themes || {});
 			})
 			.catch(() => null);
@@ -83,7 +83,7 @@
 	function apply(root) {
 		if (!root) return Promise.resolve(null);
 		return loadTheme().then(theme => {
-			if (theme) root.setAttribute('data-seasonal-theme', theme);
+			if (theme) root.dataset.seasonalTheme = theme;
 			decorate(root, theme);
 			return theme;
 		});

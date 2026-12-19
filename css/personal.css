@@ -112,7 +112,7 @@
 	padding: 16px;
 	text-align: center;
 	cursor: pointer;
-	transition: all 0.2s;
+	transition: border-color 0.2s, transform 0.2s;
 }
 
 .rewardhub-reward-card:hover {
@@ -249,6 +249,9 @@
 #rewardhub-personal[data-seasonal-theme="autumn"] { --rh-season-accent: #b45309; }
 #rewardhub-personal[data-seasonal-theme="winter"] { --rh-season-accent: #1d4ed8; }
 #rewardhub-personal[data-seasonal-theme] .rewardhub-personal-header { padding-bottom: 16px; border-bottom: 3px solid var(--rh-season-accent); }
-.rewardhub-personal .rewardhub-sort-control { margin-bottom: 14px; }
-.rewardhub-personal .rewardhub-sort-control { display: inline-flex; align-items: center; gap: 8px; color: var(--color-text-maxcontrast); font-size: 13px; }
+.rewardhub-personal .rewardhub-sort-control { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 14px; color: var(--color-text-maxcontrast); font-size: 13px; }
 .rewardhub-personal .rewardhub-sort-select { min-width: 165px; padding: 6px 9px; border: 1px solid var(--color-border); border-radius: var(--border-radius); background: var(--color-main-background); color: var(--color-main-text); }
+
+@media (prefers-reduced-motion: reduce) {
+	.rewardhub-reward-card { transition: none; }
+}

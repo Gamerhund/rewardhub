@@ -1,5 +1,5 @@
 function rhFetch(url, options = {}) {
-	options.headers = Object.assign({ 'requesttoken': OC.requestToken }, options.headers || {});
+	options.headers = { 'requesttoken': OC.requestToken, ...options.headers };
 	return fetch(url, options);
 }
 
@@ -136,7 +136,7 @@ function setupWidget(container) {
 	}
 
 	initModalEvents();
-	loadWidgetData();
+	void loadWidgetData();
 	if (!widgetState.initialized) {
 		widgetState.initialized = true;
 		setInterval(loadWidgetData, 30000);
@@ -195,7 +195,7 @@ function initModalEvents() {
 	if (rewardsTrigger && rewardsModal) {
 		rewardsTrigger.addEventListener('click', function() {
 			rewardsModal.style.display = 'flex';
-			loadRewardsShop();
+			void loadRewardsShop();
 		});
 	}
 
@@ -235,6 +235,7 @@ async function loadBonusState() {
 		if (badge) badge.textContent = (open > 0 ? rhN('%n open', '%n open', open) : rhT('Open')) + ' →';
 		link.hidden = false;
 	} catch (e) {
+		console.error('RewardHub:', e);
 		link.hidden = true;
 	}
 }
@@ -294,6 +295,7 @@ async function loadLeaderboard() {
 			container.innerHTML = `<div class="rewardhub-widget-loading">${escapeHtml(rhT('No leaderboard data yet.'))}</div>`;
 		}
 	} catch (e) {
+		console.error('RewardHub:', e);
 		container.innerHTML = `<div class="rewardhub-widget-loading">${escapeHtml(rhT('Leaderboard could not be loaded.'))}</div>`;
 	}
 }
@@ -319,7 +321,7 @@ function updateWheelBadge(status) {
 		widgetState.cooldownTimer = null;
 	}
 
-	if (!status || !status.enabled) {
+	if (!status?.enabled) {
 		badge.textContent = rhT('Disabled');
 		badge.className = 'rewardhub-wheel-timer-badge cooldown';
 		return;
@@ -354,7 +356,7 @@ function updateWheelBadge(status) {
 		if (remaining <= 0) {
 			clearInterval(widgetState.cooldownTimer);
 			widgetState.cooldownTimer = null;
-			loadWheelStatus();
+			void loadWheelStatus();
 		} else {
 			badge.textContent = renderTime(remaining);
 		}
@@ -401,7 +403,7 @@ function renderWheel() {
 	const canvas = document.getElementById('rewardhub-canvas-wheel');
 	if (!canvas) return;
 	const ctx = canvas.getContext('2d');
-        const prizes = (widgetState.wheelStatus && widgetState.wheelStatus.prizes) || [];
+        const prizes = widgetState.wheelStatus?.prizes || [];
 		if (prizes.length === 0) {
 			ctx.clearRect(0, 0, canvas.width, canvas.height);
 			ctx.fillStyle = '#737373';
@@ -470,7 +472,7 @@ function renderWheel() {
 async function executeSpin() {
 	if (widgetState.isSpinning) return;
 	const status = widgetState.wheelStatus;
-	if (!status || !status.can_spin || !status.token) return;
+	if (!status?.can_spin || !status.token) return;
 
 	const btn = document.getElementById('rewardhub-wheel-spin-btn');
 	const msg = document.getElementById('rewardhub-wheel-msg');
@@ -490,7 +492,7 @@ async function executeSpin() {
 			widgetState.isSpinning = false;
 			if (msg) msg.textContent = rhT('Error: {error}', { error: result.error || rhT('Spinning failed') });
 			checkSpinButtonState();
-			loadWheelStatus();
+			void loadWheelStatus();
 			return;
 		}
 
@@ -503,7 +505,6 @@ async function executeSpin() {
 			}
 		}
 
-		const numSlices = prizes.length;
                 const weights = prizes.map(prize => Math.max(1, Number(prize.weight) || 1));
                 const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
                 const priorWeight = weights.slice(0, targetIndex).reduce((sum, weight) => sum + weight, 0);
@@ -539,12 +540,13 @@ async function executeSpin() {
 				if (msg) msg.textContent = winText;
 
 				launchConfetti();
-				loadWidgetData();
+				void loadWidgetData();
 			}
 		}
 
 		requestAnimationFrame(animate);
 	} catch (e) {
+		console.error('RewardHub:', e);
 		widgetState.isSpinning = false;
 		if (msg) msg.textContent = rhT('Network error while spinning.');
 		checkSpinButtonState();
@@ -656,6 +658,7 @@ async function loadRewardsShop() {
 			container.innerHTML = `<div class="rewardhub-widget-loading">${escapeHtml(rhT('No rewards available in the shop.'))}</div>`;
 		}
 	} catch (e) {
+		console.error('RewardHub:', e);
 		container.innerHTML = `<div class="rewardhub-widget-loading">${escapeHtml(rhT('Shop could not be loaded.'))}</div>`;
 	}
 }
@@ -680,11 +683,12 @@ async function executeRedeem(rewardId, rewardName, pointsCost) {
 		if (result.success) {
 			alert(rhT('Redeemed: {reward}!', { reward: rewardName }));
 			await loadWidgetData();
-			loadRewardsShop();
+			void loadRewardsShop();
 		} else {
 			alert(rhT('Error: {error}', { error: result.error || rhT('Could not be redeemed') }));
 		}
 	} catch (e) {
+		console.error('RewardHub:', e);
 		alert(rhT('The request failed'));
 	} finally {
 		widgetRedeemInFlight = false;

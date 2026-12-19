@@ -9,6 +9,15 @@ const vm = require('node:vm');
 const domainSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'domain.js'), 'utf8');
 const seasonalSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'seasonal.js'), 'utf8');
 
+// element.dataset wie im Browser: dataset.seasonalTheme <-> data-seasonal-theme
+function fakeDataset(attributes) {
+	const attr = (prop) => 'data-' + String(prop).replace(/[A-Z]/g, c => '-' + c.toLowerCase());
+	return new Proxy({}, {
+		get: (target, prop) => attributes[attr(prop)],
+		set: (target, prop, value) => { attributes[attr(prop)] = String(value); return true; },
+	});
+}
+
 // Minimaler DOM-Ersatz für decorate()
 class FakeElement {
 	constructor(tagName, classNames = []) {
@@ -16,6 +25,7 @@ class FakeElement {
 		this.children = [];
 		this.parent = null;
 		this.attributes = {};
+		this.dataset = fakeDataset(this.attributes);
 		this._classes = new Set(classNames);
 		this.style = { _props: {}, setProperty(key, value) { this._props[key] = value; } };
 		this.innerHTML = '';
@@ -139,7 +149,8 @@ test('does not apply themes when seasonal design is switched off', async () => {
 
 test('applies the theme to a dashboard widget mounted later without a second request', async () => {
 	const { calls, window } = await loadSeasonalDesign({ enabled: true, themes: { christmas: true } }, '2026-12-12');
-	const lateRoot = { attributes: {}, setAttribute(name, value) { this.attributes[name] = value; } };
+	const attributes = {};
+	const lateRoot = { attributes, dataset: fakeDataset(attributes), setAttribute(name, value) { attributes[name] = value; } };
 	await window.RewardHubSeasonal.apply(lateRoot);
 	assert.equal(lateRoot.attributes['data-seasonal-theme'], 'christmas');
 	assert.equal(calls.length, 1);

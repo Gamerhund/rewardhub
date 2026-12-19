@@ -1,5 +1,5 @@
 function rhFetch(url, options = {}) {
-	options.headers = Object.assign({ 'requesttoken': OC.requestToken }, options.headers || {});
+	options.headers = { 'requesttoken': OC.requestToken, ...options.headers };
 	return fetch(url, options);
 }
 
@@ -14,7 +14,7 @@ let seasonalEvents = [];
 const wheelColors = ['#0082c9', '#46ba61', '#e9322d', '#f0a000', '#8b5cf6', '#0f766e'];
 
 document.addEventListener('DOMContentLoaded', function() {
-	loadAllData();
+	void loadAllData();
 
 	const spinButton = document.getElementById('rewardhub-spin-button');
 	if (spinButton) {
@@ -50,7 +50,7 @@ async function loadUserPoints() {
 			document.getElementById('rewardhub-points').textContent = data.points;
 			document.getElementById('rewardhub-level').textContent = data.level;
 
-			if (data.nextGoal && data.nextGoal.goal) {
+			if (data.nextGoal?.goal) {
 				const progress = ((data.nextGoal.goal - data.nextGoal.remaining) / data.nextGoal.goal) * 100;
 				document.getElementById('rewardhub-progress-fill').style.width = progress + '%';
 				document.getElementById('rewardhub-progress-text').textContent =
@@ -82,6 +82,7 @@ async function loadWheelStatus() {
 		drawMainWheel(wheelStatus.prizes || [], wheelAngle);
 		updateSpinButton();
 	} catch (error) {
+		console.error('RewardHub:', error);
 		const result = document.getElementById('rewardhub-wheel-result');
 		if (result) result.textContent = rhT('Lucky wheel could not be loaded.');
 	}
@@ -90,7 +91,7 @@ async function loadWheelStatus() {
 function updateSpinButton() {
 	const button = document.getElementById('rewardhub-spin-button');
 	if (!button) return;
-	const ready = wheelStatus && wheelStatus.enabled && wheelStatus.can_spin && (wheelStatus.prizes || []).length > 0;
+	const ready = wheelStatus?.enabled && wheelStatus.can_spin && (wheelStatus.prizes || []).length > 0;
 	button.disabled = !ready;
 }
 
@@ -253,6 +254,7 @@ async function loadSeasonalEvents() {
 		seasonalEvents = Array.isArray(data.events) ? data.events : [];
 		renderSeasonalEvents();
 	} catch (error) {
+		console.error('RewardHub:', error);
 		const container = document.getElementById('rewardhub-seasonal-events');
 		if (container) container.textContent = rhT('Bonus tasks could not be loaded.');
 	}
@@ -333,7 +335,7 @@ async function redeemReward(reward) {
 
 		if (data.success) {
 			alert(rhT('Reward "{reward}" redeemed! {points} points were deducted.', { reward: data.reward, points: data.points }));
-			loadAllData();
+			void loadAllData();
 		} else {
 			alert(rhT('Error: {error}', { error: data.error }));
 		}
@@ -359,7 +361,7 @@ async function spinWheel() {
 		if (!wheelStatus) await loadWheelStatus();
 		const statusData = wheelStatus;
 
-		if (!statusData || !statusData.can_spin || !statusData.token || (statusData.prizes || []).length === 0) {
+		if (!statusData?.can_spin || !statusData.token || (statusData.prizes || []).length === 0) {
 			updateSpinButton();
 			resultDiv.textContent = rhT('The lucky wheel is not ready right now.');
 			return;
@@ -380,7 +382,7 @@ async function spinWheel() {
 
 		const prizes = statusData.prizes;
 		const index = prizes.findIndex(prize => prize.id === data.prize_id || prize.name === data.prize);
-		const targetIndex = index < 0 ? 0 : index;
+		const targetIndex = Math.max(0, index);
 		const weights = prizes.map(prize => Math.max(1, Number(prize.weight) || 1));
 		const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
 		const priorWeight = weights.slice(0, targetIndex).reduce((sum, weight) => sum + weight, 0);
@@ -404,10 +406,11 @@ async function spinWheel() {
 			resultDiv.textContent = data.points > 0
 				? rhT('You won: {prize}! (+{points} points)', { prize: data.prize, points: data.points })
 				: rhT('You won: {prize}!', { prize: data.prize });
-			loadAllData();
+			void loadAllData();
 		}
 		requestAnimationFrame(animate);
 	} catch (error) {
+		console.error('RewardHub:', error);
 		resultDiv.textContent = rhT('Spinning failed');
 		updateSpinButton();
 	}

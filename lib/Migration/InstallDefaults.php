@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\RewardHub\Migration;
 
 use OCA\RewardHub\Service\LanguageService;
+use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 use OCP\IL10N;
 use OCP\Migration\IOutput;
@@ -68,6 +69,13 @@ class InstallDefaults implements IRepairStep {
 		return 'RewardHub: create default data';
 	}
 
+	private function paramType(mixed $value): int {
+		if (is_int($value)) {
+			return IQueryBuilder::PARAM_INT;
+		}
+		return $value === null ? IQueryBuilder::PARAM_NULL : IQueryBuilder::PARAM_STR;
+	}
+
 	public function run(IOutput $output): void {
 		$l = $this->languages->getL10N();
 		$this->fill('reward_levels', ['level_order', 'level_name', 'min_points'], $this->translate($l, self::LEVELS, [1]));
@@ -111,8 +119,7 @@ class InstallDefaults implements IRepairStep {
 			$insert->insert($table);
 			foreach ($columns as $i => $column) {
 				$value = $row[$i];
-				$type = is_int($value) ? \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_INT : (is_null($value) ? \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_NULL : \OCP\DB\QueryBuilder\IQueryBuilder::PARAM_STR);
-				$insert->setValue($column, $insert->createNamedParameter($value, $type));
+				$insert->setValue($column, $insert->createNamedParameter($value, $this->paramType($value)));
 			}
 			$insert->executeStatement();
 		}

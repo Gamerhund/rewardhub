@@ -262,7 +262,7 @@
 	padding: 16px;
 	text-align: center;
 	cursor: pointer;
-	transition: all 0.2s;
+	transition: border-color 0.2s, transform 0.2s;
 }
 
 .rewardhub-reward-card:hover {
@@ -359,7 +359,8 @@
 #rewardhub-app[data-seasonal-theme="winter"] .rewardhub-header { background: linear-gradient(135deg, #294d70 0%, #789bb7 100%); }
 
 .rewardhub-seasonal-section {
-	margin: 20px 0;
+	grid-column: 1 / -1;
+	margin: 0;
 	padding: 20px;
 	border: 1px solid var(--color-border);
 	border-radius: var(--border-radius-large, 12px);
@@ -376,9 +377,12 @@
 
 .rewardhub-seasonal-heading h3 { margin: 0 0 4px; }
 .rewardhub-seasonal-heading p { margin: 0; color: var(--color-text-maxcontrast); font-size: 13px; }
-.rewardhub-seasonal-events { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 12px; }
-.rewardhub-seasonal-event { padding: 14px; border: 1px solid var(--color-border); border-radius: var(--border-radius); background: var(--color-background-hover); }
-.rewardhub-seasonal-event.is-locked { opacity: 0.72; }
+.rewardhub-seasonal-events { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 12px; }
+.rewardhub-seasonal-event { position: relative; padding: 14px; border: 1px solid var(--color-border); border-radius: var(--border-radius); background: var(--color-background-hover); transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.rewardhub-seasonal-event.is-locked {
+	opacity: 0.72;
+	background: repeating-linear-gradient(135deg, var(--color-background-hover), var(--color-background-hover) 10px, var(--color-background-dark) 10px, var(--color-background-dark) 20px);
+}
 .rewardhub-seasonal-event-title { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
 .rewardhub-seasonal-event-title strong { overflow-wrap: anywhere; }
 .rewardhub-seasonal-door { color: var(--color-primary); font-size: 12px; font-weight: 700; white-space: nowrap; }
@@ -388,7 +392,13 @@
 .rewardhub-sort-control { display: inline-flex; align-items: center; gap: 8px; margin: 8px 0 12px; color: var(--color-text-maxcontrast); font-size: 13px; }
 .rewardhub-sort-select { min-width: 165px; padding: 6px 9px; border: 1px solid var(--color-border); border-radius: var(--border-radius); background: var(--color-main-background); color: var(--color-main-text); }
 
-#rewardhub-app[data-seasonal-theme] .rewardhub-seasonal-section { border-top: 3px solid var(--rh-season-accent); }
+#rewardhub-app[data-seasonal-theme] .rewardhub-seasonal-section {
+	border-top: 3px solid var(--rh-season-accent);
+	background:
+		radial-gradient(circle at 8% 12%, color-mix(in srgb, var(--rh-season-accent) 14%, transparent) 0, transparent 40%),
+		radial-gradient(circle at 92% 88%, color-mix(in srgb, var(--rh-season-accent) 10%, transparent) 0, transparent 45%),
+		var(--color-main-background);
+}
 #rewardhub-app[data-seasonal-theme="easter"] { --rh-season-accent: #6b8e23; }
 #rewardhub-app[data-seasonal-theme="halloween"] { --rh-season-accent: #b45309; }
 #rewardhub-app[data-seasonal-theme="christmas"] { --rh-season-accent: #b91c1c; }
@@ -405,27 +415,6 @@
 	.rewardhub-sort-select { max-width: 100%; }
 }
 
-.rewardhub-seasonal-section {
-	grid-column: 1 / -1;
-	margin: 0;
-}
-
-#rewardhub-app[data-seasonal-theme] .rewardhub-seasonal-section {
-	background:
-		radial-gradient(circle at 8% 12%, color-mix(in srgb, var(--rh-season-accent) 14%, transparent) 0, transparent 40%),
-		radial-gradient(circle at 92% 88%, color-mix(in srgb, var(--rh-season-accent) 10%, transparent) 0, transparent 45%),
-		var(--color-main-background);
-}
-
-.rewardhub-seasonal-events {
-	grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
-}
-
-.rewardhub-seasonal-event {
-	position: relative;
-	transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-
 .rewardhub-seasonal-event:not(.is-locked) {
 	border-color: var(--rh-season-accent, var(--color-primary));
 	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
@@ -433,10 +422,6 @@
 
 .rewardhub-seasonal-event:not(.is-locked):hover {
 	transform: translateY(-2px);
-}
-
-.rewardhub-seasonal-event.is-locked {
-	background: repeating-linear-gradient(135deg, var(--color-background-hover), var(--color-background-hover) 10px, var(--color-background-dark) 10px, var(--color-background-dark) 20px);
 }
 
 #rewardhub-app[data-seasonal-theme] .rewardhub-seasonal-door {
@@ -462,6 +447,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+	.rewardhub-reward-card,
 	.rewardhub-seasonal-event,
 	.rewardhub-progress-fill {
 		transition: none;

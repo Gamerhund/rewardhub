@@ -7,25 +7,27 @@
 		const element = document.getElementById('initial-state-rewardhub-l10n');
 		if (!element) return null;
 		try {
-			const bytes = Uint8Array.from(atob(element.value), c => c.charCodeAt(0));
+			const bytes = Uint8Array.from(atob(element.value), c => c.codePointAt(0));
 			return JSON.parse(new TextDecoder().decode(bytes));
 		} catch (error) {
+			// fehlender oder kaputter State: dann gelten die Standardwerte unten
 			return null;
 		}
 	}
 
-	const state = Object.assign({
+	const state = {
 		language: 'en',
 		choice: '',
 		nextcloudLanguage: 'en',
 		available: { en: 'English' },
 		translations: {},
 		pluralForm: 'nplurals=2; plural=(n != 1);',
-	}, readState() || {});
+		...readState(),
+	};
 
 	function format(text, vars) {
 		if (!vars) return text;
-		return text.replace(/\{(\w+)\}/g, (match, key) => (Object.prototype.hasOwnProperty.call(vars, key) ? String(vars[key]) : match));
+		return text.replace(/\{(\w+)\}/g, (match, key) => (Object.hasOwn(vars, key) ? String(vars[key]) : match));
 	}
 
 	// Deckt die üblichen Formen ab (n != 1, n > 1, nur eine Form); alles andere fällt auf n != 1 zurück.
@@ -44,8 +46,11 @@
 	function n(singular, plural, count, vars) {
 		const translated = state.translations['_' + singular + '_::_' + plural + '_'];
 		const index = pluralIndex(count);
-		const text = Array.isArray(translated) && translated[index] ? translated[index] : (count === 1 ? singular : plural);
-		return format(text.replace(/%n/g, String(count)), vars);
+		let text = count === 1 ? singular : plural;
+		if (Array.isArray(translated) && translated[index]) {
+			text = translated[index];
+		}
+		return format(text.replaceAll('%n', String(count)), vars);
 	}
 
 	window.RewardHubL10n = {
@@ -93,6 +98,10 @@
 		});
 	}
 
+	function setButtonsDisabled(container, disabled) {
+		container.querySelectorAll('button').forEach(b => { b.disabled = disabled; });
+	}
+
 	// Beim ersten Öffnen der App: Sprache wählen lassen.
 	function askLanguage() {
 		if (state.choice !== '' || !document.getElementById('rewardhub-app')) return;
@@ -114,9 +123,9 @@
 			button.className = 'rewardhub-button ' + (option.code === 'auto' ? 'rewardhub-button-primary' : 'rewardhub-button-secondary');
 			button.textContent = option.label;
 			button.addEventListener('click', () => {
-				list.querySelectorAll('button').forEach(b => { b.disabled = true; });
+				setButtonsDisabled(list, true);
 				saveLanguage(option.code).catch(error => {
-					list.querySelectorAll('button').forEach(b => { b.disabled = false; });
+					setButtonsDisabled(list, false);
 					alert(t('Saving the language failed ({error})', { error: error.message }));
 				});
 			});

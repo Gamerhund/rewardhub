@@ -18,6 +18,10 @@ class RewardService {
 	private const CALENDAR_DOORS = ['christmas' => 23, 'easter' => 4, 'halloween' => 8];
 	// Bonus-Aufgaben ohne Zeitraum, immer offen
 	private const BONUS_SEASON = 'bonus';
+	private const DATETIME_FORMAT = 'Y-m-d H:i:s';
+	// Glücksrad-Buchungen erkennt man am Text im Grund (seit 1.0 so gespeichert)
+	private const WHEEL_REASON_PATTERN = '%Glücksrad%';
+	private const HOURS_SUFFIX = ' hours';
 	private const SEASON_LABELS = [
 		'spring' => 'Frühling', 'summer' => 'Sommer', 'autumn' => 'Herbst', 'winter' => 'Winter',
 		'easter' => 'Ostern', 'halloween' => 'Halloween', 'christmas' => 'Weihnachten',
@@ -110,7 +114,7 @@ class RewardService {
 	 * Anfragen (doppelt drehen, doppelt einlösen). Nicht in einer Transaktion aufrufen.
 	 */
 	private function withLock(string $scope, callable $callback, string $busyMessage): array {
-		$key = 'lock:' . md5($scope);
+		$key = 'lock:' . substr(hash('sha256', $scope), 0, 40);
 		if (!$this->acquireLock($key)) {
 			return ['success' => false, 'error' => $busyMessage];
 		}
@@ -277,7 +281,7 @@ class RewardService {
 				continue;
 			}
 
-			if (!$this->insertUnique('reward_user_badges', ['user' => $userId, 'badge_id' => $badge['id'], 'earned_at' => date('Y-m-d H:i:s')])) {
+			if (!$this->insertUnique('reward_user_badges', ['user' => $userId, 'badge_id' => $badge['id'], 'earned_at' => date(self::DATETIME_FORMAT)])) {
 				continue;
 			}
 
@@ -371,7 +375,7 @@ class RewardService {
 	}
 
 	public function awardPoints(string $userId, int $points, string $reason, string $adminId, ?string $comment = null): void {
-		$date = date('Y-m-d H:i:s');
+		$date = date(self::DATETIME_FORMAT);
 		$query = $this->db->prepare('INSERT INTO *PREFIX*reward_points (`user`, points, reason, admin, date, comment) VALUES (?, ?, ?, ?, ?, ?)');
 		$query->execute([$userId, $points, $reason, $adminId, $date, $comment]);
 		$query->closeCursor();
@@ -568,21 +572,21 @@ class RewardService {
 		$cooldownHours = (int)$this->getConfig('wheel_cooldown_hours', '24');
 		$currentPoints = $this->getUserPoints($userId);
 
-		$cooldownTime = date('Y-m-d H:i:s', strtotime('-' . $cooldownHours . ' hours'));
+		$cooldownTime = date(self::DATETIME_FORMAT, strtotime('-' . $cooldownHours . self::HOURS_SUFFIX));
 		$query = $this->db->prepare('SELECT COUNT(*) as count FROM *PREFIX*reward_points WHERE `user` = ? AND reason LIKE ? AND date > ?');
-		$result = $query->execute([$userId, '%Glücksrad%', $cooldownTime]);
+		$result = $query->execute([$userId, self::WHEEL_REASON_PATTERN, $cooldownTime]);
 		$row = $result->fetch();
 		$query->closeCursor();
 
 		$remainingTime = 0;
 		if ($row && (int)$row['count'] > 0) {
 			$query = $this->db->prepare('SELECT date FROM *PREFIX*reward_points WHERE `user` = ? AND reason LIKE ? ORDER BY date DESC LIMIT 1');
-			$result = $query->execute([$userId, '%Glücksrad%']);
+			$result = $query->execute([$userId, self::WHEEL_REASON_PATTERN]);
 			$lastSpin = $result->fetch();
 			$query->closeCursor();
 
 			if ($lastSpin) {
-				$nextSpinTime = strtotime($lastSpin['date'] . ' +' . $cooldownHours . ' hours');
+				$nextSpinTime = strtotime($lastSpin['date'] . ' +' . $cooldownHours . self::HOURS_SUFFIX);
 				$remainingTime = max(0, $nextSpinTime - time());
 			}
 		}
@@ -608,7 +612,7 @@ class RewardService {
 
 	// Ein offener Token pro Benutzer, das Widget fragt den Status alle 30 s ab.
 	private function getOrCreateWheelToken(string $userId): string {
-		$minCreated = date('Y-m-d H:i:s', time() - 86400);
+		$minCreated = date(self::DATETIME_FORMAT, time() - 86400);
 		$query = $this->db->prepare('SELECT token FROM *PREFIX*reward_wheel_tokens WHERE `user` = ? AND used = 0 AND created_at > ? ORDER BY id DESC LIMIT 1');
 		$result = $query->execute([$userId, $minCreated]);
 		$row = $result->fetch();
@@ -623,7 +627,7 @@ class RewardService {
 
 		$token = bin2hex(random_bytes(24));
 		$insert = $this->db->prepare('INSERT INTO *PREFIX*reward_wheel_tokens (`user`, token, created_at, used) VALUES (?, ?, ?, 0)');
-		$insert->execute([$userId, $token, date('Y-m-d H:i:s')]);
+		$insert->execute([$userId, $token, date(self::DATETIME_FORMAT)]);
 		$insert->closeCursor();
 		return $token;
 	}
@@ -658,7 +662,7 @@ class RewardService {
 
 		// atomar: nur eine Anfrage kann used von 0 auf 1 setzen
 		$consume = $this->db->prepare('UPDATE *PREFIX*reward_wheel_tokens SET used = 1 WHERE `user` = ? AND token = ? AND used = 0 AND created_at > ?');
-		$consumed = $consume->execute([$userId, $token, date('Y-m-d H:i:s', time() - 86400)]);
+		$consumed = $consume->execute([$userId, $token, date(self::DATETIME_FORMAT, time() - 86400)]);
 		$consumedRows = $consumed->rowCount();
 		$consume->closeCursor();
 		if ($consumedRows !== 1) {
@@ -668,20 +672,20 @@ class RewardService {
 			];
 		}
 
-		$cooldownTime = date('Y-m-d H:i:s', strtotime('-' . $cooldownHours . ' hours'));
+		$cooldownTime = date(self::DATETIME_FORMAT, strtotime('-' . $cooldownHours . self::HOURS_SUFFIX));
 		$query = $this->db->prepare('SELECT COUNT(*) as count FROM *PREFIX*reward_points WHERE `user` = ? AND reason LIKE ? AND date > ?');
-		$result = $query->execute([$userId, '%Glücksrad%', $cooldownTime]);
+		$result = $query->execute([$userId, self::WHEEL_REASON_PATTERN, $cooldownTime]);
 		$row = $result->fetch();
 		$query->closeCursor();
 
 		if ($row && (int)$row['count'] > 0) {
 			$query = $this->db->prepare('SELECT date FROM *PREFIX*reward_points WHERE `user` = ? AND reason LIKE ? ORDER BY date DESC LIMIT 1');
-			$result = $query->execute([$userId, '%Glücksrad%']);
+			$result = $query->execute([$userId, self::WHEEL_REASON_PATTERN]);
 			$lastSpin = $result->fetch();
 			$query->closeCursor();
 
 			if ($lastSpin) {
-				$nextSpinTime = strtotime($lastSpin['date'] . ' +' . $cooldownHours . ' hours');
+				$nextSpinTime = strtotime($lastSpin['date'] . ' +' . $cooldownHours . self::HOURS_SUFFIX);
 				$remainingTime = max(0, $nextSpinTime - time());
 				$hours = floor($remainingTime / 3600);
 				$minutes = floor(($remainingTime % 3600) / 60);
@@ -863,7 +867,7 @@ class RewardService {
 	}
 
 	public function createTraining(string $title, int $points, int $maxParticipants, string $distribution, string $adminId, ?string $calendarEventId = null): int {
-		$date = date('Y-m-d H:i:s');
+		$date = date(self::DATETIME_FORMAT);
 		$query = $this->db->prepare('INSERT INTO *PREFIX*reward_trainings (title, calendar_event_id, points, max_participants, distribution, status, admin, date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
 		$query->execute([$title, $calendarEventId, $points, $maxParticipants, $distribution, 'open', $adminId, $date]);
 		$id = (int)$this->db->lastInsertId('*PREFIX*reward_trainings');
@@ -955,7 +959,7 @@ class RewardService {
 			return ['success' => false, 'error' => $this->l()->t('Maximum number of participants reached')];
 		}
 
-		$date = date('Y-m-d H:i:s');
+		$date = date(self::DATETIME_FORMAT);
 		$query = $this->db->prepare('INSERT INTO *PREFIX*reward_training_participants (training_id, `user`, registered_at, points_awarded) VALUES (?, ?, ?, 0)');
 		$query->execute([$trainingId, $userId, $date]);
 		$query->closeCursor();
@@ -1175,7 +1179,7 @@ class RewardService {
 			}
 		}
 
-		$createdAt = date('Y-m-d H:i:s');
+		$createdAt = date(self::DATETIME_FORMAT);
 		$query = $this->db->prepare('INSERT INTO *PREFIX*reward_seasonal_events (season, door_number, title, description, points, enabled, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
 		$query->execute([$season, $doorNumber, $title, $description, $points, 1, $adminId, $createdAt]);
 		$id = (int)$this->db->lastInsertId('*PREFIX*reward_seasonal_events');
@@ -1207,7 +1211,7 @@ class RewardService {
 			return ['success' => false, 'error' => $existing['status'] === 'approved' ? $this->l()->t('Points have already been credited') : $this->l()->t('Your submission is already waiting for review')];
 		}
 
-		$claimedAt = date('Y-m-d H:i:s');
+		$claimedAt = date(self::DATETIME_FORMAT);
 		if ($existing) {
 			$update = $this->db->prepare('UPDATE *PREFIX*reward_seasonal_claims SET status = ?, claimed_at = ?, reviewed_at = NULL, reviewed_by = NULL WHERE id = ? AND status = ?');
 			$update->execute(['pending', $claimedAt, (int)$existing['id'], 'rejected']);
@@ -1240,7 +1244,7 @@ class RewardService {
 
 			$status = $approve ? 'approved' : 'rejected';
 			$update = $this->db->prepare('UPDATE *PREFIX*reward_seasonal_claims SET status = ?, reviewed_at = ?, reviewed_by = ? WHERE id = ? AND status = ?');
-			$updated = $update->execute([$status, date('Y-m-d H:i:s'), $adminId, $claimId, 'pending']);
+			$updated = $update->execute([$status, date(self::DATETIME_FORMAT), $adminId, $claimId, 'pending']);
 			$affectedRows = $updated->rowCount();
 			$update->closeCursor();
 			if ($affectedRows !== 1) {

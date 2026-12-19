@@ -115,7 +115,7 @@
 	border: 1px solid var(--color-border);
 	border-radius: var(--border-radius);
 	cursor: pointer;
-	transition: all 0.2s ease;
+	transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
 }
 
 .rewardhub-widget-action-item:hover {
@@ -145,7 +145,7 @@
 }
 
 .rewardhub-wheel-timer-badge.ready {
-	background: #10b981;
+	background: #047857;
 	color: white;
 	box-shadow: 0 0 6px rgba(16, 185, 129, 0.4);
 }
@@ -197,7 +197,15 @@
 	animation: rhModalPop 0.25s ease-out;
 }
 
+@media (prefers-reduced-motion: reduce) {
+	.rewardhub-modal-dialog { animation: none; }
+	.rewardhub-widget-action-item,
+	.rewardhub-btn-spin { transition: none; }
+}
+
 #rewardhub-confetti-canvas {
+	display: block;
+	max-width: 100%;
 	position: absolute;
 	top: 0;
 	left: 0;
@@ -273,11 +281,6 @@
 	box-shadow: 0 4px 16px rgba(0,0,0,0.15);
 }
 
-#rewardhub-confetti-canvas {
-	display: block;
-	max-width: 100%;
-}
-
 .rewardhub-wheel-controls {
 	text-align: center;
 	margin-top: 12px;
@@ -292,7 +295,7 @@
 	font-size: 16px;
 	font-weight: 700;
 	cursor: pointer;
-	transition: all 0.2s ease;
+	transition: background-color 0.2s ease, transform 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
 	box-shadow: 0 4px 12px rgba(0, 130, 201, 0.3);
 }
 
@@ -374,32 +377,21 @@
 	font-size: 13px;
 }
 
-.rewardhub-widget[data-seasonal-theme="easter"] { --rh-season-accent: #6b8e23; }
-.rewardhub-widget[data-seasonal-theme="halloween"] { --rh-season-accent: #b45309; }
-.rewardhub-widget[data-seasonal-theme="christmas"] { --rh-season-accent: #b91c1c; }
-.rewardhub-widget[data-seasonal-theme="silvester"] { --rh-season-accent: #9a3412; }
-.rewardhub-widget[data-seasonal-theme="newyear"] { --rh-season-accent: #1d4ed8; }
-.rewardhub-widget[data-seasonal-theme="spring"] { --rh-season-accent: #15803d; }
-.rewardhub-widget[data-seasonal-theme="summer"] { --rh-season-accent: #0369a1; }
-.rewardhub-widget[data-seasonal-theme="autumn"] { --rh-season-accent: #b45309; }
-.rewardhub-widget[data-seasonal-theme="winter"] { --rh-season-accent: #1d4ed8; }
-.rewardhub-widget[data-seasonal-theme] .rewardhub-widget-header { border-color: var(--rh-season-accent); }
-
 a.rewardhub-widget-app-link {
 	color: inherit;
 	text-decoration: none;
 }
 
 /* Saison-Design: ganze Kachel im Verlauf */
-.rewardhub-widget[data-seasonal-theme="easter"] { --rh-from: #7d8f52; --rh-to: #b49a72; }
-.rewardhub-widget[data-seasonal-theme="halloween"] { --rh-from: #5c3b70; --rh-to: #b65b2b; }
-.rewardhub-widget[data-seasonal-theme="christmas"] { --rh-from: #315c4b; --rh-to: #8f3e43; }
-.rewardhub-widget[data-seasonal-theme="silvester"] { --rh-from: #27364f; --rh-to: #a67c2e; }
-.rewardhub-widget[data-seasonal-theme="newyear"] { --rh-from: #33536b; --rh-to: #6f93ab; }
-.rewardhub-widget[data-seasonal-theme="spring"] { --rh-from: #39765a; --rh-to: #8a9c5f; }
-.rewardhub-widget[data-seasonal-theme="summer"] { --rh-from: #145d83; --rh-to: #a8792a; }
-.rewardhub-widget[data-seasonal-theme="autumn"] { --rh-from: #7d4326; --rh-to: #b0702f; }
-.rewardhub-widget[data-seasonal-theme="winter"] { --rh-from: #294d70; --rh-to: #5f86a6; }
+.rewardhub-widget[data-seasonal-theme="easter"] { --rh-season-accent: #6b8e23; --rh-from: #7d8f52; --rh-to: #b49a72; }
+.rewardhub-widget[data-seasonal-theme="halloween"] { --rh-season-accent: #b45309; --rh-from: #5c3b70; --rh-to: #b65b2b; }
+.rewardhub-widget[data-seasonal-theme="christmas"] { --rh-season-accent: #b91c1c; --rh-from: #315c4b; --rh-to: #8f3e43; }
+.rewardhub-widget[data-seasonal-theme="silvester"] { --rh-season-accent: #9a3412; --rh-from: #27364f; --rh-to: #a67c2e; }
+.rewardhub-widget[data-seasonal-theme="newyear"] { --rh-season-accent: #1d4ed8; --rh-from: #33536b; --rh-to: #6f93ab; }
+.rewardhub-widget[data-seasonal-theme="spring"] { --rh-season-accent: #15803d; --rh-from: #39765a; --rh-to: #8a9c5f; }
+.rewardhub-widget[data-seasonal-theme="summer"] { --rh-season-accent: #0369a1; --rh-from: #145d83; --rh-to: #a8792a; }
+.rewardhub-widget[data-seasonal-theme="autumn"] { --rh-season-accent: #b45309; --rh-from: #7d4326; --rh-to: #b0702f; }
+.rewardhub-widget[data-seasonal-theme="winter"] { --rh-season-accent: #1d4ed8; --rh-from: #294d70; --rh-to: #5f86a6; }
 
 .rewardhub-widget[data-seasonal-theme] {
 	background: linear-gradient(160deg, var(--rh-from) 0%, var(--rh-to) 100%);
@@ -408,6 +400,7 @@ a.rewardhub-widget-app-link {
 }
 
 .rewardhub-widget[data-seasonal-theme] .rewardhub-widget-header {
+	border-color: var(--rh-season-accent);
 	border-bottom: 1px solid rgba(255, 255, 255, 0.35);
 }
 
@@ -431,7 +424,7 @@ a.rewardhub-widget-app-link {
 .rewardhub-widget[data-seasonal-theme] .rewardhub-widget-action-item {
 	background: rgba(255, 255, 255, 0.14);
 	border: 1px solid rgba(255, 255, 255, 0.18);
-	color: #fff;
+	color: #fff; /* NOSONAR: liegt auf dem dunklen Saison-Verlauf der Kachel, nicht auf Weiß */
 }
 
 .rewardhub-widget[data-seasonal-theme] .rewardhub-widget-rank-row:hover,
@@ -461,7 +454,7 @@ a.rewardhub-widget-app-link {
 
 .rewardhub-widget[data-seasonal-theme] .rewardhub-wheel-timer-badge.cooldown {
 	background: rgba(255, 255, 255, 0.22);
-	color: #fff;
+	color: #fff; /* NOSONAR: liegt auf dem dunklen Saison-Verlauf der Kachel, nicht auf Weiß */
 }
 
 .rewardhub-widget[data-seasonal-theme] .rewardhub-widget-loading {

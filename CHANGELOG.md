@@ -2,6 +2,17 @@
 
 Alle nennenswerten Änderungen an RewardHub stehen hier. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.10.1] - 2026-12-19
+
+### Geändert
+- Sperren für Glücksrad und Einlösen benutzen SHA-256 statt MD5 für den Schlüssel
+- Fehler beim Laden und Speichern landen zusätzlich in der Browser-Konsole
+- Übergänge nennen ihre Eigenschaften statt `all`; der Dialog im Widget springt nicht, wenn das System weniger Bewegung wünscht
+- Doppelte CSS-Regeln zusammengelegt, Code an mehreren Stellen vereinfacht (SonarCloud)
+
+### Behoben
+- Abzeichen „Bereit“ am Glücksrad im Widget: zu wenig Kontrast zwischen weißer Schrift und Grün
+
 ## [1.10.0] - 2026-12-19
 
 ### Hinzugefügt
