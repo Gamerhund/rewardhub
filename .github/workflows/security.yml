@@ -38,7 +38,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Semgrep installieren
-        run: pip install --quiet --require-hashes --only-binary :all: -r requirements/semgrep.txt
+        run: |
+          pip install --quiet --require-hashes --only-binary :all: -r requirements/semgrep.txt
       - name: semgrep scan
         run: semgrep scan --config p/php --config p/javascript --config p/secrets --error --metrics=off --exclude tests --exclude build
 
