@@ -27,7 +27,7 @@
         * Automatische Feiertags- und Jahreszeiten-Designs mit Admin-Schaltern
         * Deutsch und Englisch, jeder wählt die Sprache beim ersten Start (weitere Sprachen über eine Übersetzungsdatei)
     </description>
-    <version>1.10.2</version>
+    <version>1.10.3</version>
     <licence>agpl</licence>
     <author>Gamerhund</author>
     <namespace>RewardHub</namespace>

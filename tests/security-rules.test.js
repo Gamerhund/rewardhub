@@ -49,9 +49,10 @@ test('PHP: SQL nur mit Platzhaltern, Ausnahme LIMIT mit int', () => {
 		}
 	}
 	assert.deepEqual(hits, []);
-	const service = read('lib/Service/RewardService.php');
-	for (const m of service.matchAll(/function (\w+)\([^)]*\$limit\b[^)]*\)/g)) {
-		assert.match(m[0], /int \$limit/, `${m[1]}: $limit muss als int typisiert sein`);
+	for (const rel of files('lib/Service', '.php')) {
+		for (const m of read(rel).matchAll(/function (\w+)\([^)]*\$limit\b[^)]*\)/g)) {
+			assert.match(m[0], /int \$limit/, `${rel} ${m[1]}: $limit muss als int typisiert sein`);
+		}
 	}
 });
 
@@ -81,40 +82,60 @@ function publicMethods(text) {
 	return methods;
 }
 
-test('RewardsController: Rechte und CSRF wie vorgesehen', () => {
-	const text = read('lib/Controller/RewardsController.php');
+const controllerFiles = files('lib/Controller', '.php');
+const controllerName = (rel) => path.basename(rel, '.php').replace(/Controller$/, '');
+const isAdminController = (rel) => controllerName(rel).startsWith('Admin');
+
+test('Controller für Mitarbeiter: Rechte und CSRF wie vorgesehen', () => {
 	const adminOnly = new Set(['awardPoints', 'deductPoints', 'admin']);
 	const pages = new Set(['index', 'widget', 'admin']);
-	for (const m of publicMethods(text)) {
-		const noAdmin = m.attrs.includes('#[NoAdminRequired]');
-		const noCsrf = m.attrs.includes('#[NoCSRFRequired]');
-		assert.equal(noAdmin, !adminOnly.has(m.name), `${m.name}: NoAdminRequired falsch gesetzt`);
-		assert.equal(noCsrf, pages.has(m.name), `${m.name}: NoCSRFRequired nur für Seitenaufrufe`);
-	}
-	for (const name of ['awardPoints', 'deductPoints']) {
-		const body = text.slice(text.indexOf(`function ${name}(`), text.indexOf(`function ${name}(`) + 400);
-		assert.match(body, /isAdmin\(/, `${name} prüft isAdmin() nicht`);
-	}
-});
-
-test('AdminController: jede Aktion prüft checkAdmin() und lockert keine Rechte', () => {
-	const text = read('lib/Controller/AdminController.php');
-	assert.doesNotMatch(text, /#\[(NoAdminRequired|NoCSRFRequired|PublicPage)\]/);
-	for (const m of publicMethods(text)) {
-		const body = text.slice(m.index, m.index + 250);
-		assert.match(body, /if \(!\$this->checkAdmin\(\)\)/, `${m.name} prüft checkAdmin() nicht als Erstes`);
+	for (const rel of controllerFiles.filter(f => !isAdminController(f))) {
+		const text = read(rel);
+		assert.match(text, /extends Controller \{/, `${rel}: muss von Controller erben`);
+		for (const m of publicMethods(text)) {
+			const noAdmin = m.attrs.includes('#[NoAdminRequired]');
+			const noCsrf = m.attrs.includes('#[NoCSRFRequired]');
+			assert.doesNotMatch(m.attrs, /PublicPage/, `${rel} ${m.name}: PublicPage ist nicht erlaubt`);
+			assert.equal(noAdmin, !adminOnly.has(m.name), `${rel} ${m.name}: NoAdminRequired falsch gesetzt`);
+			assert.equal(noCsrf, pages.has(m.name), `${rel} ${m.name}: NoCSRFRequired nur für Seitenaufrufe`);
+			if (m.name === 'awardPoints' || m.name === 'deductPoints') {
+				assert.match(text.slice(m.index, m.index + 400), /isAdmin\(/, `${m.name} prüft isAdmin() nicht`);
+			}
+		}
 	}
 });
 
-test('routes.php zeigt nur auf vorhandene Controller-Methoden', () => {
+test('Admin-Controller: jede Aktion prüft checkAdmin() und lockert keine Rechte', () => {
+	const admin = controllerFiles.filter(isAdminController);
+	assert.ok(admin.length >= 2, 'keine Admin-Controller gefunden');
+	for (const rel of admin) {
+		const text = read(rel);
+		assert.doesNotMatch(text, /#\[(NoAdminRequired|NoCSRFRequired|PublicPage)\]/, `${rel}: gelockerte Rechte`);
+		if (rel.endsWith('AdminBaseController.php')) {
+			assert.match(text, /abstract class AdminBaseController/);
+			assert.match(text, /function checkAdmin\(\): bool \{[^}]*isAdmin\(/, 'checkAdmin() muss isAdmin() prüfen');
+			assert.deepEqual(publicMethods(text), [], 'Basisklasse darf keine Aktionen haben');
+			continue;
+		}
+		assert.match(text, /extends AdminBaseController \{/, `${rel}: muss von AdminBaseController erben`);
+		for (const m of publicMethods(text)) {
+			const body = text.slice(m.index, m.index + 250);
+			assert.match(body, /if \(!\$this->checkAdmin\(\)\)/, `${rel} ${m.name} prüft checkAdmin() nicht als Erstes`);
+		}
+	}
+});
+
+test('routes.php zeigt nur auf vorhandene Controller-Methoden, /admin nur auf Admin-Aktionen', () => {
 	const routes = read('appinfo/routes.php');
-	const controllers = {
-		Rewards: read('lib/Controller/RewardsController.php'),
-		Admin: read('lib/Controller/AdminController.php')
-	};
-	for (const m of routes.matchAll(/'name'\s*=>\s*'(\w+)#(\w+)'/g)) {
-		assert.ok(controllers[m[1]], `unbekannter Controller ${m[1]}`);
-		assert.match(controllers[m[1]], new RegExp(`public function ${m[2]}\\(`), `${m[1]}#${m[2]} fehlt`);
+	const controllers = Object.fromEntries(controllerFiles.map(rel => [controllerName(rel), read(rel)]));
+	for (const m of routes.matchAll(/'name'\s*=>\s*'(\w+)#(\w+)',\s*'url'\s*=>\s*'([^']+)'/g)) {
+		const [, controller, method, url] = m;
+		assert.ok(controllers[controller], `unbekannter Controller ${controller}`);
+		assert.match(controllers[controller], new RegExp(`public function ${method}\\(`), `${controller}#${method} fehlt`);
+		if (url.startsWith('/admin')) {
+			const allowed = controller.startsWith('Admin') || controller === 'Points' || `${controller}#${method}` === 'Page#admin';
+			assert.ok(allowed, `${url} zeigt auf ${controller}#${method}, das ist keine Admin-Aktion`);
+		}
 	}
 });
 

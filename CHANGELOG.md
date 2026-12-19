@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an RewardHub stehen hier. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.10.3] - 2026-12-19
+
+### Geändert
+- `RewardService` in Dienste nach Themen aufgeteilt: Einstellungen, Punktebuch, Abzeichen, Punkte/Rangliste, Shop, Glücksrad, Schulungen, Bonus, Übersicht; gemeinsame Datenbank-Helfer und Sperren in `Store`
+- Controller aufgeteilt: Seiten und Sprache, Mitarbeiter-Aktionen, Punkte vergeben, drei Admin-Bereiche mit gemeinsamer Rechteprüfung; Adressen bleiben gleich
+- Sicherheitstests prüfen jetzt jeden Controller und dass `/admin`-Adressen nur auf Admin-Aktionen zeigen
+
 ## [1.10.2] - 2026-12-19
 
 ### Geändert

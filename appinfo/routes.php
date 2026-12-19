@@ -15,12 +15,12 @@ return [
             'verb' => 'GET'
         ],
         [
-            'name' => 'Rewards#awardPoints',
+            'name' => 'Points#awardPoints',
             'url' => '/admin/award',
             'verb' => 'POST'
         ],
         [
-            'name' => 'Rewards#deductPoints',
+            'name' => 'Points#deductPoints',
             'url' => '/admin/deduct',
             'verb' => 'POST'
         ],
@@ -45,52 +45,52 @@ return [
             'verb' => 'POST'
         ],
         [
-            'name' => 'Rewards#index',
+            'name' => 'Page#index',
             'url' => '/',
             'verb' => 'GET'
         ],
         [
-            'name' => 'Rewards#widget',
+            'name' => 'Page#widget',
             'url' => '/widget',
             'verb' => 'GET'
         ],
         [
-            'name' => 'Rewards#admin',
+            'name' => 'Page#admin',
             'url' => '/admin',
             'verb' => 'GET'
         ],
         [
-            'name' => 'Admin#getConfig',
+            'name' => 'AdminSettings#getConfig',
             'url' => '/admin/config',
             'verb' => 'GET'
         ],
         [
-            'name' => 'Admin#setConfig',
+            'name' => 'AdminSettings#setConfig',
             'url' => '/admin/config',
             'verb' => 'POST'
         ],
         [
-            'name' => 'Admin#getLevels',
+            'name' => 'AdminSettings#getLevels',
             'url' => '/admin/levels',
             'verb' => 'GET'
         ],
         [
-            'name' => 'Admin#setLevels',
+            'name' => 'AdminSettings#setLevels',
             'url' => '/admin/levels',
             'verb' => 'POST'
         ],
         [
-            'name' => 'Admin#getWheelPrizes',
+            'name' => 'AdminShop#getWheelPrizes',
             'url' => '/admin/wheel-prizes',
             'verb' => 'GET'
         ],
         [
-            'name' => 'Admin#addWheelPrize',
+            'name' => 'AdminShop#addWheelPrize',
             'url' => '/admin/wheel-prizes',
             'verb' => 'POST'
         ],
         [
-            'name' => 'Admin#deleteWheelPrize',
+            'name' => 'AdminShop#deleteWheelPrize',
             'url' => '/admin/wheel-prizes/{id}',
             'verb' => 'DELETE'
         ],
@@ -105,7 +105,7 @@ return [
             'verb' => 'GET'
         ],
         [
-            'name' => 'Rewards#getSeasonalDesign',
+            'name' => 'Page#getSeasonalDesign',
             'url' => '/design/seasonal',
             'verb' => 'GET'
         ],
@@ -120,82 +120,82 @@ return [
             'verb' => 'POST'
         ],
         [
-            'name' => 'Admin#addLevel',
+            'name' => 'AdminSettings#addLevel',
             'url' => '/admin/levels/add',
             'verb' => 'POST'
         ],
         [
-            'name' => 'Admin#deleteLevel',
+            'name' => 'AdminSettings#deleteLevel',
             'url' => '/admin/levels/{id}',
             'verb' => 'DELETE'
         ],
         [
-            'name' => 'Admin#getTrainings',
+            'name' => 'AdminEvents#getTrainings',
             'url' => '/admin/trainings',
             'verb' => 'GET'
         ],
         [
-            'name' => 'Admin#createTraining',
+            'name' => 'AdminEvents#createTraining',
             'url' => '/admin/trainings',
             'verb' => 'POST'
         ],
         [
-            'name' => 'Admin#completeTraining',
+            'name' => 'AdminEvents#completeTraining',
             'url' => '/admin/trainings/{id}/complete',
             'verb' => 'POST'
         ],
         [
-            'name' => 'Admin#deleteTraining',
+            'name' => 'AdminEvents#deleteTraining',
             'url' => '/admin/trainings/{id}',
             'verb' => 'DELETE'
         ],
         [
-            'name' => 'Admin#addReward',
+            'name' => 'AdminShop#addReward',
             'url' => '/admin/rewards',
             'verb' => 'POST'
         ],
         [
-            'name' => 'Admin#deleteReward',
+            'name' => 'AdminShop#deleteReward',
             'url' => '/admin/rewards/{id}',
             'verb' => 'DELETE'
         ],
         [
-            'name' => 'Admin#getUsers',
+            'name' => 'AdminSettings#getUsers',
             'url' => '/admin/users',
             'verb' => 'GET'
         ],
         [
-            'name' => 'Admin#toggleUserVisibility',
+            'name' => 'AdminSettings#toggleUserVisibility',
             'url' => '/admin/users/{uid}/toggle',
             'verb' => 'POST'
         ],
         [
-            'name' => 'Admin#getBadges',
+            'name' => 'AdminShop#getBadges',
             'url' => '/admin/badges',
             'verb' => 'GET'
         ],
         [
-            'name' => 'Admin#addBadge',
+            'name' => 'AdminShop#addBadge',
             'url' => '/admin/badges',
             'verb' => 'POST'
         ],
         [
-            'name' => 'Admin#deleteBadge',
+            'name' => 'AdminShop#deleteBadge',
             'url' => '/admin/badges/{id}',
             'verb' => 'DELETE'
         ],
         [
-            'name' => 'Admin#getRedemptions',
+            'name' => 'AdminShop#getRedemptions',
             'url' => '/admin/redemptions',
             'verb' => 'GET'
         ],
         [
-            'name' => 'Rewards#getLanguage',
+            'name' => 'Page#getLanguage',
             'url' => '/language',
             'verb' => 'GET'
         ],
         [
-            'name' => 'Rewards#setLanguage',
+            'name' => 'Page#setLanguage',
             'url' => '/language',
             'verb' => 'POST'
         ],
@@ -210,22 +210,22 @@ return [
             'verb' => 'POST'
         ],
         [
-            'name' => 'Admin#getSeasonalEvents',
+            'name' => 'AdminEvents#getSeasonalEvents',
             'url' => '/admin/seasonal-events',
             'verb' => 'GET'
         ],
         [
-            'name' => 'Admin#createSeasonalEvent',
+            'name' => 'AdminEvents#createSeasonalEvent',
             'url' => '/admin/seasonal-events',
             'verb' => 'POST'
         ],
         [
-            'name' => 'Admin#deleteSeasonalEvent',
+            'name' => 'AdminEvents#deleteSeasonalEvent',
             'url' => '/admin/seasonal-events/{eventId}',
             'verb' => 'DELETE'
         ],
         [
-            'name' => 'Admin#reviewSeasonalClaim',
+            'name' => 'AdminEvents#reviewSeasonalClaim',
             'url' => '/admin/seasonal-claims/{claimId}/review',
             'verb' => 'POST'
         ]
