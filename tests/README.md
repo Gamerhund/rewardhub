@@ -42,6 +42,6 @@ Die Container werden am Ende wieder entfernt, die Images bleiben liegen.
 | Workflow | Wann | Was |
 |---|---|---|
 | `ci.yml` | jeder Push/PR | PHP-Syntax 8.2–8.5, JS-Syntax, Tests, info.xml gegen das App-Store-Schema, Release-Paket; bei PRs Kommentar mit Ergebnis je Bereich und Labels `risk:*`/`type:*` |
-| `runtime.yml` | Änderungen an der App, montags | Laufzeittest auf Nextcloud 33, 34, 35 mit SQLite, MariaDB und PostgreSQL; Ergebnis als PR-Kommentar |
+| `runtime.yml` | Änderungen an der App, montags | Laufzeittest auf allen Nextcloud-Versionen aus `info.xml` (älteste: SQLite, dazwischen: MariaDB, neueste: alle drei Datenbanken); Ergebnis als PR-Kommentar. Montags zusätzlich die nächste Nextcloud-Version als Vorschau, sobald es ein Docker-Image gibt – das Ergebnis steht dann im Issue „Nextcloud X ist erschienen“ |
 | `security.yml` | jeder Push/PR, montags | Sicherheitsregeln, Semgrep, CodeQL (sobald das Repo öffentlich ist) |
 | `sync-readme.yml` | Änderungen an info.xml/README/CHANGELOG | gleicht Version und Nextcloud-Versionen in der README ab und öffnet dafür einen PR |

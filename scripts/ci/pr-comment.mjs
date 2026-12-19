@@ -9,17 +9,20 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const [mode, input] = process.argv.slice(2);
-const { GITHUB_TOKEN, GITHUB_REPOSITORY, PR_NUMBER, GITHUB_STEP_SUMMARY } = process.env;
+const { GITHUB_TOKEN, GITHUB_REPOSITORY, PR_NUMBER, GITHUB_STEP_SUMMARY, GITHUB_EVENT_NAME } = process.env;
 
 const MARKERS = {
 	tests: '<!-- rewardhub-tests -->',
 	runtime: '<!-- rewardhub-runtime -->',
+	preview: '<!-- rewardhub-nextcloud-preview -->',
 };
 
 const CATEGORIES = {
 	'security-rules.test.js': ['🔒 Sicherheitsregeln', 'Rechte, CSRF, SQL, Escaping, gefährliche Aufrufe'],
 	'domain.test.js': ['🧮 Fachlogik', 'Saisons, Feiertage, Motiv-Plan'],
 	'seasonal.test.js': ['🎨 Saison-Design', 'Motive im Kopfbereich'],
+	'l10n.test.js': ['🌍 Sprachen', 'Jeder Text übersetzt, keine Leichen, Platzhalter'],
+	'runtime-matrix.test.js': ['🧪 Versionsmatrix', 'Nextcloud-Versionen aus info.xml'],
 };
 
 const LABELS = {
@@ -75,18 +78,40 @@ function testsMarkdown(report) {
 	return md;
 }
 
-function runtimeMarkdown(dir) {
+function readRuns(dir) {
 	const runs = fs.existsSync(dir)
 		? fs.readdirSync(dir).filter(f => f.endsWith('.json')).map(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')))
 		: [];
-	runs.sort((a, b) => `${a.nextcloud}${a.db}`.localeCompare(`${b.nextcloud}${b.db}`));
+	return runs.sort((a, b) => `${a.nextcloud}${a.db}`.localeCompare(`${b.nextcloud}${b.db}`));
+}
+
+const isOk = (run) => run.checks.every(c => c.ok);
+
+// Vorschau = nächste Nextcloud-Version, die in info.xml noch nicht freigegeben ist
+function previewMarkdown(previews) {
+	let md = `${MARKERS.preview}\n`;
+	for (const r of previews) {
+		const major = r.nextcloud.split('.')[0];
+		const bad = r.checks.filter(c => !c.ok);
+		md += `Nextcloud **${r.nextcloud}** ist als Docker-Image erschienen. RewardHub ${r.app_version} wurde dagegen getestet (${r.db}):\n\n`;
+		md += bad.length === 0
+			? `✅ **Alle ${r.checks.length} Prüfungen bestanden.** Zum Freigeben in \`appinfo/info.xml\` \`max-version="${major}"\` setzen; der Laufzeittest nimmt die Version dann automatisch in die Matrix.\n`
+			: `❌ **${bad.length} von ${r.checks.length} Prüfungen fehlgeschlagen**, vor dem Freigeben anpassen:\n\n${bad.map(c => `- ${escapeCell(c.name)} – ${escapeCell(c.detail)}`).join('\n')}\n`;
+	}
+	return md;
+}
+
+function runtimeMarkdown(dir) {
+	const all = readRuns(dir);
+	const runs = all.filter(r => !r.preview);
+	const previews = all.filter(r => r.preview);
 
 	let md = `${MARKERS.runtime}\n## 🚀 RewardHub – Laufzeittest in Nextcloud\n\n`;
 	if (runs.length === 0) {
 		return md + '⚠️ Keine Ergebnisse – die Testläufe sind vorher abgebrochen. Details im Actions-Log.\n';
 	}
 
-	const failedRuns = runs.filter(r => r.checks.some(c => !c.ok));
+	const failedRuns = runs.filter(r => !isOk(r));
 	md += failedRuns.length === 0
 		? `✅ **App ${runs[0].app_version} läuft auf allen ${runs.length} Kombinationen.**\n\n`
 		: `❌ **${failedRuns.length} von ${runs.length} Kombinationen mit Fehlern.**\n\n`;
@@ -111,8 +136,23 @@ function runtimeMarkdown(dir) {
 
 	const problems = runs.flatMap(r => r.checks.filter(c => !c.ok).map(c => `- **${r.nextcloud} · ${r.db}:** ${escapeCell(c.name)} – ${escapeCell(c.detail)}`));
 	if (problems.length) md += '\n### Fehler\n\n' + problems.join('\n') + '\n';
+	if (previews.length) md += '\n### Vorschau\n\n' + previewMarkdown(previews).replace(MARKERS.preview + '\n', '');
 	md += '\nLokal: `bash scripts/ci/runtime-test.sh 35 sqlite ergebnis.json`\n';
 	return md;
+}
+
+// Wöchentlicher Lauf: gibt es eine neue Nextcloud-Version, steht das Ergebnis in einem Issue.
+async function reportPreviewIssue(repo, dir) {
+	const previews = readRuns(dir).filter(r => r.preview);
+	if (previews.length === 0) return;
+	const major = previews[0].nextcloud.split('.')[0];
+	const title = `Nextcloud ${major} ist erschienen`;
+	const body = previewMarkdown(previews);
+	const open = await paginate(`/repos/${repo}/issues?state=open`);
+	const existing = open.find(i => !i.pull_request && i.body?.includes(MARKERS.preview));
+	if (existing) await gh('PATCH', `/repos/${repo}/issues/${existing.number}`, { title, body });
+	else await gh('POST', `/repos/${repo}/issues`, { title, body });
+	console.log(`Issue: ${title}`);
 }
 
 async function gh(method, url, body) {
@@ -203,6 +243,13 @@ async function main() {
 	if (GITHUB_STEP_SUMMARY) fs.appendFileSync(GITHUB_STEP_SUMMARY, body + '\n');
 	else console.log(body);
 
+	if (mode === 'runtime' && !PR_NUMBER && GITHUB_TOKEN && GITHUB_REPOSITORY && GITHUB_EVENT_NAME !== 'pull_request') {
+		try {
+			await reportPreviewIssue(GITHUB_REPOSITORY, input);
+		} catch (err) {
+			console.warn(`Issue zur neuen Nextcloud-Version nicht angelegt: ${err.message}`);
+		}
+	}
 	if (!PR_NUMBER || !GITHUB_TOKEN || !GITHUB_REPOSITORY) return;
 	try {
 		await upsertComment(GITHUB_REPOSITORY, PR_NUMBER, MARKERS[mode], body);

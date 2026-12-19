@@ -29,9 +29,10 @@ on:
       - "scripts/build-release.sh"
       - "scripts/ci/runtime-test.sh"
       - "scripts/ci/pr-comment.mjs"
+      - "scripts/ci/runtime-matrix.mjs"
       - ".github/workflows/runtime.yml"
   schedule:
-    # Wöchentlich, damit neue Nextcloud-Patchversionen auffallen.
+    # Wöchentlich: neue Patchversionen und die nächste Nextcloud-Version (Vorschau) testen.
     - cron: "30 5 * * 1"
   workflow_dispatch:
 
@@ -43,25 +44,41 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  matrix:
+    name: Versionen aus info.xml
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.build.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: runtime-matrix.mjs
+        id: build
+        run: node scripts/ci/runtime-matrix.mjs ${{ github.event_name != 'pull_request' && '--preview' || '' }}
+
   runtime:
-    name: Nextcloud ${{ matrix.nextcloud }} · ${{ matrix.db }}
+    name: Nextcloud ${{ matrix.nextcloud }} · ${{ matrix.db }}${{ matrix.preview && ' (Vorschau)' || '' }}
+    needs: matrix
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # die Vorschau auf die nächste Nextcloud-Version darf scheitern, ohne den Lauf rot zu machen
+    continue-on-error: ${{ matrix.preview }}
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - { nextcloud: "33", db: sqlite }
-          - { nextcloud: "34", db: mysql }
-          - { nextcloud: "35", db: sqlite }
-          - { nextcloud: "35", db: mysql }
-          - { nextcloud: "35", db: pgsql }
+      matrix: ${{ fromJSON(needs.matrix.outputs.matrix) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: runtime-test.sh
         run: bash scripts/ci/runtime-test.sh "${{ matrix.nextcloud }}" "${{ matrix.db }}" "runtime-${{ matrix.nextcloud }}-${{ matrix.db }}.json"
+        env:
+          RUNTIME_PREVIEW: ${{ matrix.preview && '1' || '0' }}
       - name: Ergebnis hochladen
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -73,7 +90,7 @@ jobs:
 
   report:
     name: Ergebnisse melden
-    needs: runtime
+    needs: [matrix, runtime]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -100,3 +117,4 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}

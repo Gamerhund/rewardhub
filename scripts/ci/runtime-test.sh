@@ -66,8 +66,8 @@ points_of() {
 
 write_result() {
 	local nc_full=${1:-$NC_VERSION}
-	jq -s --arg nc "$nc_full" --arg db "$DB" --arg app "$APP_VERSION" \
-		'{nextcloud:$nc, db:$db, app_version:$app, checks:.}' "$CHECKS" > "$OUT"
+	jq -s --arg nc "$nc_full" --arg db "$DB" --arg app "$APP_VERSION" --arg preview "${RUNTIME_PREVIEW:-0}" \
+		'{nextcloud:$nc, db:$db, app_version:$app, preview:($preview == "1"), checks:.}' "$CHECKS" > "$OUT"
 }
 
 APP_VERSION=$(sed -n 's:.*<version>\(.*\)</version>.*:\1:p' appinfo/info.xml | head -n1)
@@ -136,7 +136,10 @@ done
 echo "== App installieren"
 docker cp "$WORK/rewardhub" "$NC:/var/www/html/custom_apps/rewardhub"
 docker exec "$NC" chown -R www-data:www-data /var/www/html/custom_apps/rewardhub
-if occ app:enable rewardhub > "$WORK/enable.log" 2>&1; then
+# Vorschau auf eine noch nicht freigegebene Nextcloud-Version: max-version in info.xml übergehen
+enable_args=(rewardhub)
+[ "${RUNTIME_PREVIEW:-0}" = "1" ] && enable_args+=(--force)
+if occ app:enable "${enable_args[@]}" > "$WORK/enable.log" 2>&1; then
 	check "App aktivieren" true "$(tr '\n' ' ' < "$WORK/enable.log")"
 else
 	check "App aktivieren" false "$(tail -5 "$WORK/enable.log" | tr '\n' ' ')"
@@ -282,7 +285,7 @@ expect "Bonus-Punkte kommen an" "$(points_of mitarbeiter)" "$((before + 25))"
 as_admin POST /admin/config '{"key":"bonus_enabled","value":"0"}'
 
 echo "== Aus- und wieder einschalten"
-occ app:disable rewardhub >/dev/null && occ app:enable rewardhub >/dev/null
+occ app:disable rewardhub >/dev/null && occ app:enable "${enable_args[@]}" >/dev/null
 expect "App erneut aktivieren" "$?" 0
 expect "Punkte bleiben erhalten" "$(points_of mitarbeiter)" "$((before + 25))"
 
