@@ -2,6 +2,19 @@
 
 Alle nennenswerten Änderungen an RewardHub stehen hier. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.9.0] - 2026-12-19
+
+### Hinzugefügt
+- Nextcloud 35 freigegeben
+- Sicherheitstests (`tests/security-rules.test.js`), Security-Workflow mit Semgrep und CodeQL, Dependabot
+- SECURITY.md, Issue- und PR-Vorlagen
+
+### Behoben
+- Bei einer Neuinstallation fehlten Ränge, Glücksrad-Preise, Belohnungen und Abzeichen (Nextcloud überspringt dabei `postSchemaChange()`); neuer Install-Schritt legt sie an
+
+### Geprüft
+- Neuinstallation auf Nextcloud 35.0.4 (MariaDB) und 34.0.7 (SQLite), Durchlauf in Firefox als Mitarbeiter und Admin
+
 ## [1.8.0] - 2026-12-18
 
 ### Geändert
