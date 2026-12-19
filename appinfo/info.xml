@@ -40,6 +40,11 @@
         <database>pgsql</database>
         <nextcloud min-version="33" max-version="35"/>
     </dependencies>
+    <repair-steps>
+        <install>
+            <step>OCA\RewardHub\Migration\InstallDefaults</step>
+        </install>
+    </repair-steps>
     <settings>
         <admin>OCA\RewardHub\Settings\Admin</admin>
         <admin-section>OCA\RewardHub\Settings\Section</admin-section>
