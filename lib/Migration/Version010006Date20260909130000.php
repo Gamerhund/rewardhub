@@ -65,7 +65,7 @@ class Version010006Date20260909130000 extends SimpleMigrationStep {
 		$userManager->callForAllUsers(function ($user) use ($badges, $now) {
 			$uid = $user->getUID();
 
-			$pointsQuery = $this->db->prepare('SELECT COALESCE(SUM(points), 0) as total FROM *PREFIX*reward_points WHERE user = ?');
+			$pointsQuery = $this->db->prepare('SELECT COALESCE(SUM(points), 0) as total FROM *PREFIX*reward_points WHERE `user` = ?');
 			$pointsResult = $pointsQuery->execute([$uid]);
 			$points = (int)($pointsResult->fetch()['total'] ?? 0);
 			$pointsQuery->closeCursor();
@@ -76,19 +76,19 @@ class Version010006Date20260909130000 extends SimpleMigrationStep {
 				if ($badge['condition_type'] === 'points_total') {
 					$achieved = $points >= (int)$badge['threshold'];
 				} elseif ($badge['condition_type'] === 'activity_count') {
-					$countQuery = $this->db->prepare('SELECT COUNT(*) as count FROM *PREFIX*reward_points WHERE user = ?');
+					$countQuery = $this->db->prepare('SELECT COUNT(*) as count FROM *PREFIX*reward_points WHERE `user` = ?');
 					$countResult = $countQuery->execute([$uid]);
 					$achieved = (int)($countResult->fetch()['count'] ?? 0) >= (int)$badge['threshold'];
 					$countQuery->closeCursor();
 				} elseif ($badge['condition_type'] === 'reason_count' && !empty($badge['reason_filter'])) {
-					$countQuery = $this->db->prepare('SELECT COUNT(*) as count FROM *PREFIX*reward_points WHERE user = ? AND reason LIKE ?');
+					$countQuery = $this->db->prepare('SELECT COUNT(*) as count FROM *PREFIX*reward_points WHERE `user` = ? AND reason LIKE ?');
 					$countResult = $countQuery->execute([$uid, '%' . $badge['reason_filter'] . '%']);
 					$achieved = (int)($countResult->fetch()['count'] ?? 0) >= (int)$badge['threshold'];
 					$countQuery->closeCursor();
 				}
 
 				if ($achieved) {
-					$insert = $this->db->prepare('INSERT INTO *PREFIX*reward_user_badges (user, badge_id, earned_at) VALUES (?, ?, ?)');
+					$insert = $this->db->prepare('INSERT INTO *PREFIX*reward_user_badges (`user`, badge_id, earned_at) VALUES (?, ?, ?)');
 					try {
 						$insert->execute([$uid, (int)$badge['id'], $now]);
 					} catch (\Throwable $e) {

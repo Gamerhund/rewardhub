@@ -1,0 +1,47 @@
+name: README abgleichen
+
+# Übernimmt Version und Nextcloud-Versionen aus appinfo/info.xml in die README und öffnet dafür einen PR.
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "appinfo/info.xml"
+      - "README.md"
+      - "CHANGELOG.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    name: README mit info.xml abgleichen
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: sync-readme.mjs
+        run: node scripts/ci/sync-readme.mjs
+      - name: PR öffnen
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if git diff --quiet README.md; then
+            echo "README.md ist aktuell."
+            exit 0
+          fi
+          branch="chore/readme-sync-${GITHUB_RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git commit -am "README an info.xml angleichen"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "README an info.xml angleichen" \
+            --body "Version und unterstützte Nextcloud-Versionen in der README stimmen nicht mehr mit appinfo/info.xml überein."

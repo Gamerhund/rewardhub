@@ -106,7 +106,7 @@ class RewardService {
 	}
 
 	public function getUserPoints(string $userId): int {
-		$query = $this->db->prepare('SELECT COALESCE(SUM(points), 0) as total FROM *PREFIX*reward_points WHERE user = ?');
+		$query = $this->db->prepare('SELECT COALESCE(SUM(points), 0) as total FROM *PREFIX*reward_points WHERE `user` = ?');
 		$result = $query->execute([$userId]);
 		$row = $result->fetch();
 		$query->closeCursor();
@@ -171,7 +171,7 @@ class RewardService {
 			SELECT b.name, b.description, ub.earned_at
 			FROM *PREFIX*reward_user_badges ub
 			JOIN *PREFIX*reward_badges b ON b.id = ub.badge_id
-			WHERE ub.user = ?
+			WHERE ub.`user` = ?
 			ORDER BY ub.earned_at DESC
 		');
 		$result = $query->execute([$userId]);
@@ -192,7 +192,7 @@ class RewardService {
 		$definitions = $this->getBadgeDefinitions();
 		$points = $this->getUserPoints($userId);
 
-		$already = $this->db->prepare('SELECT badge_id FROM *PREFIX*reward_user_badges WHERE user = ?');
+		$already = $this->db->prepare('SELECT badge_id FROM *PREFIX*reward_user_badges WHERE `user` = ?');
 		$result = $already->execute([$userId]);
 		$alreadyEarned = [];
 		while ($row = $result->fetch()) {
@@ -273,7 +273,7 @@ class RewardService {
 	}
 
 	public function countUserActivities(string $userId): int {
-		$query = $this->db->prepare('SELECT COUNT(*) as count FROM *PREFIX*reward_points WHERE user = ?');
+		$query = $this->db->prepare('SELECT COUNT(*) as count FROM *PREFIX*reward_points WHERE `user` = ?');
 		$result = $query->execute([$userId]);
 		$row = $result->fetch();
 		$query->closeCursor();
@@ -285,7 +285,7 @@ class RewardService {
 		if ($reasonFilter === '') {
 			return 0;
 		}
-		$query = $this->db->prepare('SELECT COUNT(*) as count FROM *PREFIX*reward_points WHERE user = ? AND reason LIKE ?');
+		$query = $this->db->prepare('SELECT COUNT(*) as count FROM *PREFIX*reward_points WHERE `user` = ? AND reason LIKE ?');
 		$result = $query->execute([$userId, '%' . $reasonFilter . '%']);
 		$row = $result->fetch();
 		$query->closeCursor();
@@ -294,7 +294,7 @@ class RewardService {
 	}
 
 	public function getUserActivities(string $userId, int $limit = 10): array {
-		$query = $this->db->prepare('SELECT * FROM *PREFIX*reward_points WHERE user = ? ORDER BY date DESC LIMIT ' . $limit);
+		$query = $this->db->prepare('SELECT * FROM *PREFIX*reward_points WHERE `user` = ? ORDER BY date DESC LIMIT ' . $limit);
 		$result = $query->execute([$userId]);
 		$activities = [];
 		while ($row = $result->fetch()) {
@@ -313,7 +313,7 @@ class RewardService {
 
 	public function awardPoints(string $userId, int $points, string $reason, string $adminId, ?string $comment = null): void {
 		$date = date('Y-m-d H:i:s');
-		$query = $this->db->prepare('INSERT INTO *PREFIX*reward_points (user, points, reason, admin, date, comment) VALUES (?, ?, ?, ?, ?, ?)');
+		$query = $this->db->prepare('INSERT INTO *PREFIX*reward_points (`user`, points, reason, admin, date, comment) VALUES (?, ?, ?, ?, ?, ?)');
 		$query->execute([$userId, $points, $reason, $adminId, $date, $comment]);
 		$query->closeCursor();
 
@@ -323,7 +323,7 @@ class RewardService {
 	}
 
 	public function getAllUsersWithStats(): array {
-		$query = $this->db->prepare('SELECT user, SUM(points) as total FROM *PREFIX*reward_points GROUP BY user');
+		$query = $this->db->prepare('SELECT `user`, SUM(points) as total FROM *PREFIX*reward_points GROUP BY `user`');
 		$result = $query->execute([]);
 		$pointsByUser = [];
 		while ($row = $result->fetch()) {
@@ -331,7 +331,7 @@ class RewardService {
 		}
 		$query->closeCursor();
 
-		$hiddenQuery = $this->db->prepare('SELECT user FROM *PREFIX*reward_hidden_users');
+		$hiddenQuery = $this->db->prepare('SELECT `user` FROM *PREFIX*reward_hidden_users');
 		$hiddenResult = $hiddenQuery->execute([]);
 		$hiddenUsers = [];
 		while ($row = $hiddenResult->fetch()) {
@@ -359,25 +359,25 @@ class RewardService {
 	}
 
 	public function setUserHidden(string $uid, bool $hidden): void {
-		$check = $this->db->prepare('SELECT COUNT(*) as count FROM *PREFIX*reward_hidden_users WHERE user = ?');
+		$check = $this->db->prepare('SELECT COUNT(*) as count FROM *PREFIX*reward_hidden_users WHERE `user` = ?');
 		$result = $check->execute([$uid]);
 		$row = $result->fetch();
 		$check->closeCursor();
 		$exists = $row && (int)$row['count'] > 0;
 
 		if ($hidden && !$exists) {
-			$insert = $this->db->prepare('INSERT INTO *PREFIX*reward_hidden_users (user) VALUES (?)');
+			$insert = $this->db->prepare('INSERT INTO *PREFIX*reward_hidden_users (`user`) VALUES (?)');
 			$insert->execute([$uid]);
 			$insert->closeCursor();
 		} elseif (!$hidden && $exists) {
-			$delete = $this->db->prepare('DELETE FROM *PREFIX*reward_hidden_users WHERE user = ?');
+			$delete = $this->db->prepare('DELETE FROM *PREFIX*reward_hidden_users WHERE `user` = ?');
 			$delete->execute([$uid]);
 			$delete->closeCursor();
 		}
 	}
 
 	public function toggleUserVisibility(string $uid): void {
-		$check = $this->db->prepare('SELECT COUNT(*) as count FROM *PREFIX*reward_hidden_users WHERE user = ?');
+		$check = $this->db->prepare('SELECT COUNT(*) as count FROM *PREFIX*reward_hidden_users WHERE `user` = ?');
 		$result = $check->execute([$uid]);
 		$row = $result->fetch();
 		$check->closeCursor();
@@ -510,14 +510,14 @@ class RewardService {
 		$currentPoints = $this->getUserPoints($userId);
 
 		$cooldownTime = date('Y-m-d H:i:s', strtotime('-' . $cooldownHours . ' hours'));
-		$query = $this->db->prepare('SELECT COUNT(*) as count FROM *PREFIX*reward_points WHERE user = ? AND reason LIKE ? AND date > ?');
+		$query = $this->db->prepare('SELECT COUNT(*) as count FROM *PREFIX*reward_points WHERE `user` = ? AND reason LIKE ? AND date > ?');
 		$result = $query->execute([$userId, '%Glücksrad%', $cooldownTime]);
 		$row = $result->fetch();
 		$query->closeCursor();
 
 		$remainingTime = 0;
 		if ($row && (int)$row['count'] > 0) {
-			$query = $this->db->prepare('SELECT date FROM *PREFIX*reward_points WHERE user = ? AND reason LIKE ? ORDER BY date DESC LIMIT 1');
+			$query = $this->db->prepare('SELECT date FROM *PREFIX*reward_points WHERE `user` = ? AND reason LIKE ? ORDER BY date DESC LIMIT 1');
 			$result = $query->execute([$userId, '%Glücksrad%']);
 			$lastSpin = $result->fetch();
 			$query->closeCursor();
@@ -550,7 +550,7 @@ class RewardService {
 	// Ein offener Token pro Benutzer, das Widget fragt den Status alle 30 s ab.
 	private function getOrCreateWheelToken(string $userId): string {
 		$minCreated = date('Y-m-d H:i:s', time() - 86400);
-		$query = $this->db->prepare('SELECT token FROM *PREFIX*reward_wheel_tokens WHERE user = ? AND used = 0 AND created_at > ? ORDER BY id DESC LIMIT 1');
+		$query = $this->db->prepare('SELECT token FROM *PREFIX*reward_wheel_tokens WHERE `user` = ? AND used = 0 AND created_at > ? ORDER BY id DESC LIMIT 1');
 		$result = $query->execute([$userId, $minCreated]);
 		$row = $result->fetch();
 		$query->closeCursor();
@@ -558,12 +558,12 @@ class RewardService {
 			return (string)$row['token'];
 		}
 
-		$cleanup = $this->db->prepare('DELETE FROM *PREFIX*reward_wheel_tokens WHERE user = ?');
+		$cleanup = $this->db->prepare('DELETE FROM *PREFIX*reward_wheel_tokens WHERE `user` = ?');
 		$cleanup->execute([$userId]);
 		$cleanup->closeCursor();
 
 		$token = bin2hex(random_bytes(24));
-		$insert = $this->db->prepare('INSERT INTO *PREFIX*reward_wheel_tokens (user, token, created_at, used) VALUES (?, ?, ?, 0)');
+		$insert = $this->db->prepare('INSERT INTO *PREFIX*reward_wheel_tokens (`user`, token, created_at, used) VALUES (?, ?, ?, 0)');
 		$insert->execute([$userId, $token, date('Y-m-d H:i:s')]);
 		$insert->closeCursor();
 		return $token;
@@ -598,7 +598,7 @@ class RewardService {
 		}
 
 		// atomar: nur eine Anfrage kann used von 0 auf 1 setzen
-		$consume = $this->db->prepare('UPDATE *PREFIX*reward_wheel_tokens SET used = 1 WHERE user = ? AND token = ? AND used = 0 AND created_at > ?');
+		$consume = $this->db->prepare('UPDATE *PREFIX*reward_wheel_tokens SET used = 1 WHERE `user` = ? AND token = ? AND used = 0 AND created_at > ?');
 		$consumed = $consume->execute([$userId, $token, date('Y-m-d H:i:s', time() - 86400)]);
 		$consumedRows = $consumed->rowCount();
 		$consume->closeCursor();
@@ -610,13 +610,13 @@ class RewardService {
 		}
 
 		$cooldownTime = date('Y-m-d H:i:s', strtotime('-' . $cooldownHours . ' hours'));
-		$query = $this->db->prepare('SELECT COUNT(*) as count FROM *PREFIX*reward_points WHERE user = ? AND reason LIKE ? AND date > ?');
+		$query = $this->db->prepare('SELECT COUNT(*) as count FROM *PREFIX*reward_points WHERE `user` = ? AND reason LIKE ? AND date > ?');
 		$result = $query->execute([$userId, '%Glücksrad%', $cooldownTime]);
 		$row = $result->fetch();
 		$query->closeCursor();
 
 		if ($row && (int)$row['count'] > 0) {
-			$query = $this->db->prepare('SELECT date FROM *PREFIX*reward_points WHERE user = ? AND reason LIKE ? ORDER BY date DESC LIMIT 1');
+			$query = $this->db->prepare('SELECT date FROM *PREFIX*reward_points WHERE `user` = ? AND reason LIKE ? ORDER BY date DESC LIMIT 1');
 			$result = $query->execute([$userId, '%Glücksrad%']);
 			$lastSpin = $result->fetch();
 			$query->closeCursor();
@@ -827,7 +827,7 @@ class RewardService {
 
 		while ($row = $result->fetch()) {
 			$tId = (int)$row['id'];
-			$pQuery = $this->db->prepare('SELECT user, registered_at, points_awarded FROM *PREFIX*reward_training_participants WHERE training_id = ? ORDER BY registered_at ASC');
+			$pQuery = $this->db->prepare('SELECT `user`, registered_at, points_awarded FROM *PREFIX*reward_training_participants WHERE training_id = ? ORDER BY registered_at ASC');
 			$pResult = $pQuery->execute([$tId]);
 			$participants = [];
 			while ($pRow = $pResult->fetch()) {
@@ -878,7 +878,7 @@ class RewardService {
 			return ['success' => false, 'error' => 'Schulung ist nicht mehr offen'];
 		}
 
-		$query = $this->db->prepare('SELECT COUNT(*) as count FROM *PREFIX*reward_training_participants WHERE training_id = ? AND user = ?');
+		$query = $this->db->prepare('SELECT COUNT(*) as count FROM *PREFIX*reward_training_participants WHERE training_id = ? AND `user` = ?');
 		$result = $query->execute([$trainingId, $userId]);
 		$already = $result->fetch();
 		$query->closeCursor();
@@ -897,7 +897,7 @@ class RewardService {
 		}
 
 		$date = date('Y-m-d H:i:s');
-		$query = $this->db->prepare('INSERT INTO *PREFIX*reward_training_participants (training_id, user, registered_at, points_awarded) VALUES (?, ?, ?, 0)');
+		$query = $this->db->prepare('INSERT INTO *PREFIX*reward_training_participants (training_id, `user`, registered_at, points_awarded) VALUES (?, ?, ?, 0)');
 		$query->execute([$trainingId, $userId, $date]);
 		$query->closeCursor();
 
@@ -997,7 +997,7 @@ class RewardService {
 	}
 
 	public function getSeasonalEventsForUser(string $userId): array {
-		$query = $this->db->prepare('SELECT e.*, c.status AS claim_status FROM *PREFIX*reward_seasonal_events e LEFT JOIN *PREFIX*reward_seasonal_claims c ON c.event_id = e.id AND c.user = ? WHERE e.enabled = 1 ORDER BY e.season ASC, e.door_number ASC, e.created_at ASC');
+		$query = $this->db->prepare('SELECT e.*, c.status AS claim_status FROM *PREFIX*reward_seasonal_events e LEFT JOIN *PREFIX*reward_seasonal_claims c ON c.event_id = e.id AND c.`user` = ? WHERE e.enabled = 1 ORDER BY e.season ASC, e.door_number ASC, e.created_at ASC');
 		$result = $query->execute([$userId]);
 		$events = [];
 		$today = (new \DateTimeImmutable('today'))->format('Y-m-d');
@@ -1055,7 +1055,7 @@ class RewardService {
 	}
 
 	public function getPendingSeasonalClaims(): array {
-		$query = $this->db->prepare('SELECT c.id, c.user, c.claimed_at, e.season, e.door_number, e.title, e.points FROM *PREFIX*reward_seasonal_claims c JOIN *PREFIX*reward_seasonal_events e ON e.id = c.event_id WHERE c.status = ? ORDER BY c.claimed_at DESC');
+		$query = $this->db->prepare('SELECT c.id, c.`user`, c.claimed_at, e.season, e.door_number, e.title, e.points FROM *PREFIX*reward_seasonal_claims c JOIN *PREFIX*reward_seasonal_events e ON e.id = c.event_id WHERE c.status = ? ORDER BY c.claimed_at DESC');
 		$result = $query->execute(['pending']);
 		$claims = [];
 		while ($row = $result->fetch()) {
@@ -1140,7 +1140,7 @@ class RewardService {
 			return ['success' => false, 'error' => 'Diese Bonus-Aufgabe ist derzeit nicht freigeschaltet'];
 		}
 
-		$existingQuery = $this->db->prepare('SELECT id, status FROM *PREFIX*reward_seasonal_claims WHERE event_id = ? AND user = ?');
+		$existingQuery = $this->db->prepare('SELECT id, status FROM *PREFIX*reward_seasonal_claims WHERE event_id = ? AND `user` = ?');
 		$existingResult = $existingQuery->execute([$eventId, $userId]);
 		$existing = $existingResult->fetch();
 		$existingQuery->closeCursor();
@@ -1154,7 +1154,7 @@ class RewardService {
 			$update->execute(['pending', $claimedAt, (int)$existing['id'], 'rejected']);
 			$update->closeCursor();
 		} else {
-			$insert = $this->db->prepare('INSERT INTO *PREFIX*reward_seasonal_claims (event_id, user, status, claimed_at, reviewed_at, reviewed_by) VALUES (?, ?, ?, ?, NULL, NULL)');
+			$insert = $this->db->prepare('INSERT INTO *PREFIX*reward_seasonal_claims (event_id, `user`, status, claimed_at, reviewed_at, reviewed_by) VALUES (?, ?, ?, ?, NULL, NULL)');
 			try {
 				$insert->execute([$eventId, $userId, 'pending', $claimedAt]);
 			} catch (\Throwable $e) {

@@ -5,6 +5,7 @@
 [![Nextcloud](https://img.shields.io/badge/Nextcloud-33--35-0082C9.svg)](https://nextcloud.com)
 [![CI](https://github.com/Gamerhund/rewardhub/actions/workflows/ci.yml/badge.svg)](https://github.com/Gamerhund/rewardhub/actions/workflows/ci.yml)
 [![Security](https://github.com/Gamerhund/rewardhub/actions/workflows/security.yml/badge.svg)](https://github.com/Gamerhund/rewardhub/actions/workflows/security.yml)
+[![Laufzeittest](https://github.com/Gamerhund/rewardhub/actions/workflows/runtime.yml/badge.svg)](https://github.com/Gamerhund/rewardhub/actions/workflows/runtime.yml)
 
 Gamification für Nextcloud – Punkte, Ränge, Glücksrad und Belohnungen für dein Team.
 
@@ -49,6 +50,7 @@ Bonus-Aufgaben gelten standardmäßig ganzjährig. Unter „Erweitert“ lassen 
 |---|---|
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Ablauf für Pull Requests, Review-Kriterien |
 | [SECURITY.md](SECURITY.md) | Lücken melden, wie RewardHub abgesichert ist |
+| [tests/README.md](tests/README.md) | Tests, Laufzeittest, Workflows |
 | [CHANGELOG.md](CHANGELOG.md) | Änderungen je Version |
 
 ---

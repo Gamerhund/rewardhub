@@ -55,6 +55,17 @@ test('PHP: SQL nur mit Platzhaltern, Ausnahme LIMIT mit int', () => {
 	}
 });
 
+test('PHP: Spalte user in SQL maskiert (reserviertes Wort in PostgreSQL)', () => {
+	const hits = [];
+	for (const rel of phpFiles) {
+		const text = read(rel);
+		for (const m of text.matchAll(/->prepare\(\s*(['"])((?:(?!\1)[\s\S])*)\1/g)) {
+			if (/(?<![\w`$])(?:\w+\.)?user(?![\w`])/.test(m[2])) hits.push(`${rel}:${lineOf(text, m.index)}`);
+		}
+	}
+	assert.deepEqual(hits, []);
+});
+
 test('Templates geben nichts ungefiltert aus', () => {
 	const hits = files('templates', '.php').flatMap(rel => findAll(rel, read(rel), /<\?=|print_unescaped|echo\s+\$/g));
 	assert.deepEqual(hits, []);

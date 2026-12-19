@@ -28,11 +28,14 @@ Keine harte Regel, aber bitte halbwegs danach:
 
 ## Was bei jedem PR automatisch läuft
 
-- **CI** – PHP-Syntax (8.2–8.5), JS-Syntax, alle Tests, `info.xml` gegen das App-Store-Schema, Release-Paket
+- **CI** – PHP-Syntax (8.2–8.5), JS-Syntax, alle Tests, `info.xml` gegen das App-Store-Schema, Release-Paket. Das Ergebnis je Bereich kommt als Kommentar in den PR, dazu die Labels `risk: high/medium/low` und `type: feature/update/docs/chore`
+- **Laufzeittest** – bei Änderungen an der App: Installation in Nextcloud 33, 34 und 35 mit SQLite, MariaDB und PostgreSQL, danach die wichtigsten Abläufe über HTTP; Ergebnis als zweiter Kommentar
 - **Security** – eigene Sicherheitsregeln, Semgrep, CodeQL
 - **SonarCloud Quality Gate**
 
-Alles muss grün sein. Über [CODEOWNERS](.github/CODEOWNERS) lande ich automatisch als Reviewer auf jedem PR. Dependabot schlägt montags neue Versionen der Actions vor.
+Alles muss grün sein. Über [CODEOWNERS](.github/CODEOWNERS) lande ich automatisch als Reviewer auf jedem PR. Dependabot schlägt montags neue Versionen der Actions vor. Ändert sich die Version in `info.xml`, öffnet ein Workflow einen PR, der die README angleicht.
+
+Details zu allen Tests: [tests/README.md](tests/README.md)
 
 ## Worauf ich beim Review schaue
 

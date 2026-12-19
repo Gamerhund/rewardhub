@@ -1,0 +1,102 @@
+name: Laufzeittest
+
+# Installiert das Release-Paket in echten Nextcloud-Containern und spielt die wichtigsten Abläufe über HTTP durch.
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "appinfo/**"
+      - "lib/**"
+      - "js/**"
+      - "css/**"
+      - "templates/**"
+      - "img/**"
+      - "l10n/**"
+      - "scripts/build-release.sh"
+      - "scripts/ci/runtime-test.sh"
+      - "scripts/ci/pr-comment.mjs"
+      - ".github/workflows/runtime.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "appinfo/**"
+      - "lib/**"
+      - "js/**"
+      - "css/**"
+      - "templates/**"
+      - "img/**"
+      - "l10n/**"
+      - "scripts/build-release.sh"
+      - "scripts/ci/runtime-test.sh"
+      - "scripts/ci/pr-comment.mjs"
+      - ".github/workflows/runtime.yml"
+  schedule:
+    # Wöchentlich, damit neue Nextcloud-Patchversionen auffallen.
+    - cron: "30 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: runtime-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  runtime:
+    name: Nextcloud ${{ matrix.nextcloud }} · ${{ matrix.db }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nextcloud: "33", db: sqlite }
+          - { nextcloud: "34", db: mysql }
+          - { nextcloud: "35", db: sqlite }
+          - { nextcloud: "35", db: mysql }
+          - { nextcloud: "35", db: pgsql }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: runtime-test.sh
+        run: bash scripts/ci/runtime-test.sh "${{ matrix.nextcloud }}" "${{ matrix.db }}" "runtime-${{ matrix.nextcloud }}-${{ matrix.db }}.json"
+      - name: Ergebnis hochladen
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: runtime-${{ matrix.nextcloud }}-${{ matrix.db }}
+          path: runtime-${{ matrix.nextcloud }}-${{ matrix.db }}.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+  report:
+    name: Ergebnisse melden
+    needs: runtime
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          pattern: runtime-*
+          path: runtime-results
+          merge-multiple: true
+      - name: Bericht schreiben
+        run: node scripts/ci/pr-comment.mjs runtime runtime-results
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
