@@ -22,77 +22,39 @@ document.addEventListener('DOMContentLoaded', function() {
 	void loadAdminData();
 });
 
+function rhBindEvent(id, eventName, handler) {
+	const element = document.getElementById(id);
+	if (element) element.addEventListener(eventName, handler);
+	return element;
+}
+
 function initializeAdminForms() {
-	const awardForm = document.getElementById('rewardhub-award-form');
-	if (awardForm) {
-		awardForm.addEventListener('submit', handleAwardPoints);
-	}
+	[
+		['rewardhub-award-form', 'submit', handleAwardPoints],
+		['rewardhub-deduct-button', 'click', handleDeductPoints],
+		['rewardhub-add-reward-form', 'submit', handleAddReward],
+		['rewardhub-add-prize-form', 'submit', handleAddWheelPrize],
+		['rewardhub-settings-form', 'submit', handleSaveSettings],
+		['rewardhub-levels-form', 'submit', handleSaveLevels],
+		['rewardhub-add-level-row-btn', 'click', () => addLevelRow('', 0)],
+		['rewardhub-training-form', 'submit', handleCreateTraining],
+		['rewardhub-add-badge-form', 'submit', handleAddBadge],
+		['rewardhub-seasonal-event-form', 'submit', handleCreateSeasonalEvent],
+		['rewardhub-admin-user-sort', 'change', renderUsers],
+		['rewardhub-admin-trainings-sort', 'change', renderTrainings],
+		['rewardhub-admin-seasonal-sort', 'change', renderSeasonalAdminEvents],
+		['rewardhub-admin-seasonal-claims-sort', 'change', renderSeasonalClaims],
+	].forEach(([id, eventName, handler]) => rhBindEvent(id, eventName, handler));
 
-	const deductButton = document.getElementById('rewardhub-deduct-button');
-	if (deductButton) {
-		deductButton.addEventListener('click', handleDeductPoints);
-	}
-
-	const addRewardForm = document.getElementById('rewardhub-add-reward-form');
-	if (addRewardForm) {
-		addRewardForm.addEventListener('submit', handleAddReward);
-	}
-
-	const addPrizeForm = document.getElementById('rewardhub-add-prize-form');
-	if (addPrizeForm) {
-		addPrizeForm.addEventListener('submit', handleAddWheelPrize);
-	}
-
-	const settingsForm = document.getElementById('rewardhub-settings-form');
-	if (settingsForm) {
-		settingsForm.addEventListener('submit', handleSaveSettings);
-	}
-
-	const levelsForm = document.getElementById('rewardhub-levels-form');
-	if (levelsForm) {
-		levelsForm.addEventListener('submit', handleSaveLevels);
-	}
-
-	const addLevelBtn = document.getElementById('rewardhub-add-level-row-btn');
-	if (addLevelBtn) {
-		addLevelBtn.addEventListener('click', function() {
-			addLevelRow('', 0);
-		});
-	}
-
-	const trainingForm = document.getElementById('rewardhub-training-form');
-	if (trainingForm) {
-		trainingForm.addEventListener('submit', handleCreateTraining);
-	}
-
-	const addBadgeForm = document.getElementById('rewardhub-add-badge-form');
-	if (addBadgeForm) {
-		addBadgeForm.addEventListener('submit', handleAddBadge);
-	}
-
-	const badgeConditionType = document.getElementById('rewardhub-badge-condition-type');
 	const badgeReasonGroup = document.getElementById('rewardhub-badge-reason-group');
-	if (badgeConditionType && badgeReasonGroup) {
-		badgeConditionType.addEventListener('change', function() {
+	if (badgeReasonGroup) {
+		rhBindEvent('rewardhub-badge-condition-type', 'change', function() {
 			badgeReasonGroup.style.display = this.value === 'reason_count' ? 'block' : 'none';
 		});
 	}
-
-	const seasonalEventForm = document.getElementById('rewardhub-seasonal-event-form');
-	if (seasonalEventForm) seasonalEventForm.addEventListener('submit', handleCreateSeasonalEvent);
-	const bonusSeason = document.getElementById('rewardhub-seasonal-season');
-	if (bonusSeason) {
-		bonusSeason.addEventListener('change', updateBonusDayField);
+	if (rhBindEvent('rewardhub-seasonal-season', 'change', updateBonusDayField)) {
 		updateBonusDayField();
 	}
-	const userSort = document.getElementById('rewardhub-admin-user-sort');
-	if (userSort) userSort.addEventListener('change', renderUsers);
-	const trainingSort = document.getElementById('rewardhub-admin-trainings-sort');
-	if (trainingSort) trainingSort.addEventListener('change', renderTrainings);
-	const seasonalSort = document.getElementById('rewardhub-admin-seasonal-sort');
-	if (seasonalSort) seasonalSort.addEventListener('change', renderSeasonalAdminEvents);
-	const claimsSort = document.getElementById('rewardhub-admin-seasonal-claims-sort');
-	if (claimsSort) claimsSort.addEventListener('change', renderSeasonalClaims);
 }
 
 async function loadAdminData() {

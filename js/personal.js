@@ -31,115 +31,130 @@ async function loadSummary() {
 		const res = await rhFetch(OC.generateUrl('/apps/rewardhub/summary'));
 		const data = await res.json();
 
-		const pts = document.getElementById('rewardhub-points');
-		const lvl = document.getElementById('rewardhub-level');
-		const rankBadge = document.getElementById('rewardhub-rank-badge');
-		const progFill = document.getElementById('rewardhub-progress-fill');
-		const progText = document.getElementById('rewardhub-progress-text');
-
-		if (pts) pts.textContent = data.points;
-		if (lvl) lvl.textContent = rhT('Rank: {level}', { level: data.level });
-		if (rankBadge) {
-			rankBadge.textContent = data.rank ? rhT('Leaderboard position: #{rank}', { rank: data.rank }) : rhT('Not on the leaderboard yet');
-		}
-
-		if (data.next_goal?.goal) {
-			const goal = data.next_goal.goal;
-			const remaining = data.next_goal.remaining;
-			const pct = Math.min(100, Math.max(0, ((goal - remaining) / goal) * 100));
-			if (progFill) progFill.style.width = pct + '%';
-			if (progText) progText.textContent = rhT('Next goal: {level} ({goal} P, {remaining} P to go)', { level: data.next_goal.level_name, goal, remaining });
-		} else {
-			if (progFill) progFill.style.width = '100%';
-			if (progText) progText.textContent = rhT('Highest rank reached!') + ' 🏆';
-		}
-
-		const lastCard = document.getElementById('rewardhub-last-received-card');
-		if (lastCard) {
-			if (data.last_received) {
-				const lr = data.last_received;
-				lastCard.innerHTML = `
-					<div style="display: flex; justify-content: space-between; align-items: center;">
-						<span style="font-weight: 700; font-size: 18px; color: var(--color-primary);">${escapeHtml(rhT('+{points} points', { points: lr.points }))}</span>
-						<span style="font-size: 12px; color: var(--color-text-maxcontrast);">${escapeHtml(formatDate(lr.date))}</span>
-					</div>
-					<div style="font-weight: 500; font-size: 14px; margin-top: 4px; color: var(--color-main-text);">${escapeHtml(lr.reason_label || lr.reason)}</div>
-					${lr.comment ? `<div style="font-size: 12px; color: var(--color-text-maxcontrast); margin-top: 4px; font-style: italic;">"${escapeHtml(lr.comment_label || lr.comment)}"</div>` : ''}
-				`;
-			} else {
-				lastCard.innerHTML = `<div style="color: var(--color-text-maxcontrast); font-size: 13px;">${escapeHtml(rhT('No points received yet.'))}</div>`;
-			}
-		}
-
-		const badgesContainer = document.getElementById('rewardhub-badges');
-		if (badgesContainer) {
-			badgesContainer.innerHTML = '';
-			if (data.badges && data.badges.length > 0) {
-				data.badges.forEach(badge => {
-					const el = document.createElement('div');
-					el.className = 'rewardhub-badge';
-				el.innerHTML = `<strong>${escapeHtml(badge.name)}</strong><span class="rewardhub-badge-description">${escapeHtml(badge.description || '')}</span>`;
-					badgesContainer.appendChild(el);
-				});
-			} else {
-				badgesContainer.innerHTML = `<span style="font-size: 13px; color: var(--color-text-maxcontrast);">${escapeHtml(rhT('No badges collected yet.'))}</span>`;
-			}
-		}
-
-		const rewardsContainer = document.getElementById('rewardhub-rewards');
-		if (rewardsContainer) {
-			rewardsContainer.innerHTML = '';
-			if (data.rewards && data.rewards.length > 0) {
-				data.rewards.forEach(reward => {
-					const card = document.createElement('div');
-					card.className = 'rewardhub-reward-card';
-					const canAfford = data.points >= reward.points;
-
-					card.innerHTML = `
-						<div class="rewardhub-reward-points">${escapeHtml(rhT('{points} P', { points: reward.points }))}</div>
-						<div class="rewardhub-reward-name">${escapeHtml(reward.reward)}</div>
-						<button class="rewardhub-button ${canAfford ? 'rewardhub-button-primary' : 'rewardhub-button-secondary'}" 
-							${canAfford ? '' : 'disabled'} 
-							style="margin-top: 10px; width: 100%; font-size: 12px; padding: 6px;">
-							${escapeHtml(canAfford ? rhT('Redeem') : rhT('Not enough points'))}
-						</button>
-					`;
-
-					if (canAfford) {
-						card.querySelector('button').addEventListener('click', () => redeemReward(reward.id, reward.reward, reward.points));
-					}
-					rewardsContainer.appendChild(card);
-				});
-			} else {
-				rewardsContainer.innerHTML = `<div style="color: var(--color-text-maxcontrast); font-size: 13px;">${escapeHtml(rhT('No rewards available.'))}</div>`;
-			}
-		}
-
-		const activitiesContainer = document.getElementById('rewardhub-activities');
-		if (activitiesContainer) {
-			activitiesContainer.innerHTML = '';
-			if (data.activities && data.activities.length > 0) {
-				data.activities.forEach(act => {
-					const row = document.createElement('div');
-					row.className = 'rewardhub-activity';
-					row.innerHTML = `
-						<div>
-							<div class="rewardhub-activity-reason">${escapeHtml(act.reason_label || act.reason)}</div>
-							<div class="rewardhub-activity-date">${escapeHtml(formatDate(act.date))}</div>
-						</div>
-						<div class="rewardhub-activity-points" style="color: ${act.points >= 0 ? '#10b981' : '#ef4444'};">
-							${escapeHtml(rhT('{points} P', { points: (act.points > 0 ? '+' : '') + act.points }))}
-						</div>
-					`;
-					activitiesContainer.appendChild(row);
-				});
-			} else {
-				activitiesContainer.innerHTML = `<div style="color: var(--color-text-maxcontrast); font-size: 13px;">${escapeHtml(rhT('No activities yet.'))}</div>`;
-			}
-		}
-
+		renderSummaryHeader(data);
+		renderLastReceived(data);
+		renderSummaryBadges(data);
+		renderSummaryRewards(data);
+		renderSummaryActivities(data);
 	} catch (e) {
 		console.error('RewardHub: loading the overview failed', e);
+	}
+}
+
+function renderSummaryHeader(data) {
+	const pts = document.getElementById('rewardhub-points');
+	const lvl = document.getElementById('rewardhub-level');
+	const rankBadge = document.getElementById('rewardhub-rank-badge');
+	const progFill = document.getElementById('rewardhub-progress-fill');
+	const progText = document.getElementById('rewardhub-progress-text');
+
+	if (pts) pts.textContent = data.points;
+	if (lvl) lvl.textContent = rhT('Rank: {level}', { level: data.level });
+	if (rankBadge) {
+		rankBadge.textContent = data.rank ? rhT('Leaderboard position: #{rank}', { rank: data.rank }) : rhT('Not on the leaderboard yet');
+	}
+
+	if (data.next_goal?.goal) {
+		const goal = data.next_goal.goal;
+		const remaining = data.next_goal.remaining;
+		const pct = Math.min(100, Math.max(0, ((goal - remaining) / goal) * 100));
+		if (progFill) progFill.style.width = pct + '%';
+		if (progText) progText.textContent = rhT('Next goal: {level} ({goal} P, {remaining} P to go)', { level: data.next_goal.level_name, goal, remaining });
+	} else {
+		if (progFill) progFill.style.width = '100%';
+		if (progText) progText.textContent = rhT('Highest rank reached!') + ' 🏆';
+	}
+}
+
+function renderLastReceived(data) {
+	const lastCard = document.getElementById('rewardhub-last-received-card');
+	if (lastCard) {
+		if (data.last_received) {
+			const lr = data.last_received;
+			lastCard.innerHTML = `
+				<div style="display: flex; justify-content: space-between; align-items: center;">
+					<span style="font-weight: 700; font-size: 18px; color: var(--color-primary);">${escapeHtml(rhT('+{points} points', { points: lr.points }))}</span>
+					<span style="font-size: 12px; color: var(--color-text-maxcontrast);">${escapeHtml(formatDate(lr.date))}</span>
+				</div>
+				<div style="font-weight: 500; font-size: 14px; margin-top: 4px; color: var(--color-main-text);">${escapeHtml(lr.reason_label || lr.reason)}</div>
+				${lr.comment ? `<div style="font-size: 12px; color: var(--color-text-maxcontrast); margin-top: 4px; font-style: italic;">"${escapeHtml(lr.comment_label || lr.comment)}"</div>` : ''}
+			`;
+		} else {
+			lastCard.innerHTML = `<div style="color: var(--color-text-maxcontrast); font-size: 13px;">${escapeHtml(rhT('No points received yet.'))}</div>`;
+		}
+	}
+}
+
+function renderSummaryBadges(data) {
+	const badgesContainer = document.getElementById('rewardhub-badges');
+	if (badgesContainer) {
+		badgesContainer.innerHTML = '';
+		if (data.badges && data.badges.length > 0) {
+			data.badges.forEach(badge => {
+				const el = document.createElement('div');
+				el.className = 'rewardhub-badge';
+			el.innerHTML = `<strong>${escapeHtml(badge.name)}</strong><span class="rewardhub-badge-description">${escapeHtml(badge.description || '')}</span>`;
+				badgesContainer.appendChild(el);
+			});
+		} else {
+			badgesContainer.innerHTML = `<span style="font-size: 13px; color: var(--color-text-maxcontrast);">${escapeHtml(rhT('No badges collected yet.'))}</span>`;
+		}
+	}
+}
+
+function renderSummaryRewards(data) {
+	const rewardsContainer = document.getElementById('rewardhub-rewards');
+	if (rewardsContainer) {
+		rewardsContainer.innerHTML = '';
+		if (data.rewards && data.rewards.length > 0) {
+			data.rewards.forEach(reward => {
+				const card = document.createElement('div');
+				card.className = 'rewardhub-reward-card';
+				const canAfford = data.points >= reward.points;
+
+				card.innerHTML = `
+					<div class="rewardhub-reward-points">${escapeHtml(rhT('{points} P', { points: reward.points }))}</div>
+					<div class="rewardhub-reward-name">${escapeHtml(reward.reward)}</div>
+					<button class="rewardhub-button ${canAfford ? 'rewardhub-button-primary' : 'rewardhub-button-secondary'}" 
+						${canAfford ? '' : 'disabled'} 
+						style="margin-top: 10px; width: 100%; font-size: 12px; padding: 6px;">
+						${escapeHtml(canAfford ? rhT('Redeem') : rhT('Not enough points'))}
+					</button>
+				`;
+
+				if (canAfford) {
+					card.querySelector('button').addEventListener('click', () => redeemReward(reward.id, reward.reward, reward.points));
+				}
+				rewardsContainer.appendChild(card);
+			});
+		} else {
+			rewardsContainer.innerHTML = `<div style="color: var(--color-text-maxcontrast); font-size: 13px;">${escapeHtml(rhT('No rewards available.'))}</div>`;
+		}
+	}
+}
+
+function renderSummaryActivities(data) {
+	const activitiesContainer = document.getElementById('rewardhub-activities');
+	if (activitiesContainer) {
+		activitiesContainer.innerHTML = '';
+		if (data.activities && data.activities.length > 0) {
+			data.activities.forEach(act => {
+				const row = document.createElement('div');
+				row.className = 'rewardhub-activity';
+				row.innerHTML = `
+					<div>
+						<div class="rewardhub-activity-reason">${escapeHtml(act.reason_label || act.reason)}</div>
+						<div class="rewardhub-activity-date">${escapeHtml(formatDate(act.date))}</div>
+					</div>
+					<div class="rewardhub-activity-points" style="color: ${act.points >= 0 ? '#10b981' : '#ef4444'};">
+						${escapeHtml(rhT('{points} P', { points: (act.points > 0 ? '+' : '') + act.points }))}
+					</div>
+				`;
+				activitiesContainer.appendChild(row);
+			});
+		} else {
+			activitiesContainer.innerHTML = `<div style="color: var(--color-text-maxcontrast); font-size: 13px;">${escapeHtml(rhT('No activities yet.'))}</div>`;
+		}
 	}
 }
 

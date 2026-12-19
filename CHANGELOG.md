@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an RewardHub stehen hier. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.10.2] - 2026-12-19
+
+### Geändert
+- Lange Funktionen aufgeteilt (Einlösen, Glücksrad, Schulungen, Bonus, Admin-Einstellungen, Saison-Zeiträume, Übersicht); Prüfungen stehen jetzt in eigenen Hilfsfunktionen, Verhalten unverändert
+- PHP mit Leerzeichen statt Tabs eingerückt
+
 ## [1.10.1] - 2026-12-19
 
 ### Geändert

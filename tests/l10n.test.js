@@ -41,7 +41,7 @@ function usedKeys() {
 	}
 	// Startdaten werden beim Installieren übersetzt (InstallDefaults::translate).
 	const defaults = read('lib/Migration/InstallDefaults.php');
-	for (const block of defaults.matchAll(/private const (LEVELS|REWARDS|PRIZES|BADGES) = \[([\s\S]*?)\n\t\];/g)) {
+	for (const block of defaults.matchAll(/private const (LEVELS|REWARDS|PRIZES|BADGES) = \[([\s\S]*?)\n\s*\];/g)) {
 		for (const m of block[2].matchAll(new RegExp(STR, 'g'))) {
 			if (!/^[a-z]+_[a-z_]+$/.test(m[1])) add(unquote(m[1]), 'lib/Migration/InstallDefaults.php');
 		}

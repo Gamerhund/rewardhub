@@ -35,78 +35,68 @@
 		return [date.getUTCFullYear(), String(date.getUTCMonth() + 1).padStart(2, '0'), String(date.getUTCDate()).padStart(2, '0')].join('-');
 	}
 
+	const DAY_MS = 86400000;
+	const utcDate = (year, month, day) => new Date(Date.UTC(year, month, day));
+
+	function easterRange(year, firstDayOffset) {
+		const easter = easterSunday(year);
+		return [new Date(easter.getTime() + firstDayOffset * DAY_MS), new Date(easter.getTime() + DAY_MS)];
+	}
+
+	// Kalendertag: öffnet am Tag selbst und bleibt bis zum Ende des Zeitraums offen
+	function doorRange(season, door, year) {
+		if (season === 'christmas') return [utcDate(year, 11, door), utcDate(year, 11, 26)];
+		if (season === 'halloween') return [utcDate(year, 9, 24 + door - 1), utcDate(year, 10, 1)];
+		return easterRange(year, door - 3);
+	}
+
+	function seasonRange(season, year, month) {
+		const winterYear = month <= 1 ? year - 1 : year;
+		const ranges = {
+			spring: () => [utcDate(year, 2, 1), utcDate(year, 4, 31)],
+			summer: () => [utcDate(year, 5, 1), utcDate(year, 7, 31)],
+			autumn: () => [utcDate(year, 8, 1), utcDate(year, 10, 30)],
+			winter: () => [utcDate(winterYear, 11, 1), utcDate(winterYear + 1, 2, 0)],
+			christmas: () => [utcDate(year, 11, 1), utcDate(year, 11, 26)],
+			silvester: () => [utcDate(year, 11, 27), utcDate(year, 11, 31)],
+			newyear: () => [utcDate(year, 0, 1), utcDate(year, 0, 7)],
+			halloween: () => [utcDate(year, 9, 24), utcDate(year, 10, 1)],
+			easter: () => easterRange(year, -2),
+		};
+		return ranges[season] ? ranges[season]() : null;
+	}
+
 	function getSeasonalWindow(season, doorNumber = 0, inputDate = new Date()) {
-		if (!SEASONS.includes(season)) return null;
-		const today = asLocalCalendarDate(inputDate);
+		const today = SEASONS.includes(season) ? asLocalCalendarDate(inputDate) : null;
 		if (!today) return null;
 		const year = today.getUTCFullYear();
 		const door = Number(doorNumber) || 0;
-		let start;
-		let end;
-
-		if (CALENDAR_DOORS[season] && door > 0) {
-			if (door > CALENDAR_DOORS[season]) return null;
-			if (season === 'christmas') {
-				start = new Date(Date.UTC(year, 11, door));
-				end = new Date(Date.UTC(year, 11, 26));
-			} else if (season === 'halloween') {
-				start = new Date(Date.UTC(year, 9, 24 + door - 1));
-				end = new Date(Date.UTC(year, 10, 1));
-			} else {
-				const easter = easterSunday(year);
-				start = new Date(easter.getTime() + (door - 3) * 86400000);
-				end = new Date(easter.getTime() + 86400000);
-			}
+		const doors = CALENDAR_DOORS[season];
+		let range;
+		if (doors && door > 0) {
+			range = door > doors ? null : doorRange(season, door, year);
 		} else {
-			switch (season) {
-			case 'spring': start = new Date(Date.UTC(year, 2, 1)); end = new Date(Date.UTC(year, 4, 31)); break;
-			case 'summer': start = new Date(Date.UTC(year, 5, 1)); end = new Date(Date.UTC(year, 7, 31)); break;
-			case 'autumn': start = new Date(Date.UTC(year, 8, 1)); end = new Date(Date.UTC(year, 10, 30)); break;
-			case 'winter': {
-				const startYear = today.getUTCMonth() <= 1 ? year - 1 : year;
-				start = new Date(Date.UTC(startYear, 11, 1));
-				end = new Date(Date.UTC(startYear + 1, 2, 0));
-				break;
-			}
-			case 'christmas': start = new Date(Date.UTC(year, 11, 1)); end = new Date(Date.UTC(year, 11, 26)); break;
-			case 'silvester': start = new Date(Date.UTC(year, 11, 27)); end = new Date(Date.UTC(year, 11, 31)); break;
-			case 'newyear': start = new Date(Date.UTC(year, 0, 1)); end = new Date(Date.UTC(year, 0, 7)); break;
-			case 'halloween': start = new Date(Date.UTC(year, 9, 24)); end = new Date(Date.UTC(year, 10, 1)); break;
-			case 'easter': {
-				const easter = easterSunday(year);
-				start = new Date(easter.getTime() - 2 * 86400000);
-				end = new Date(easter.getTime() + 86400000);
-				break;
-			}
-			default: return null;
-			}
+			range = seasonRange(season, year, today.getUTCMonth());
 		}
+		return range ? { opensOn: dateKey(range[0]), closesOn: dateKey(range[1]) } : null;
+	}
 
-		return { opensOn: dateKey(start), closesOn: dateKey(end) };
+	function holidayTheme(month, day) {
+		if ((month === 9 && day >= 24) || (month === 10 && day === 1)) return 'halloween';
+		if (month === 11) return day <= 26 ? 'christmas' : 'silvester';
+		return month === 0 && day <= 7 ? 'newyear' : '';
 	}
 
 	function getThemeForDate(inputDate) {
 		const date = asLocalCalendarDate(inputDate);
 		if (!date) return '';
-		const year = date.getUTCFullYear();
 		const month = date.getUTCMonth();
-		const day = date.getUTCDate();
+		const holiday = holidayTheme(month, date.getUTCDate());
+		if (holiday) return holiday;
+		const [easterStart, easterEnd] = easterRange(date.getUTCFullYear(), -2);
 		const key = dateKey(date);
-
-		if ((month === 9 && day >= 24) || (month === 10 && day === 1)) return 'halloween';
-		if (month === 11 && day >= 1 && day <= 26) return 'christmas';
-		if (month === 11 && day >= 27) return 'silvester';
-		if (month === 0 && day <= 7) return 'newyear';
-
-		const easter = easterSunday(year);
-		const easterStart = new Date(easter.getTime() - 2 * 86400000);
-		const easterEnd = new Date(easter.getTime() + 86400000);
 		if (key >= dateKey(easterStart) && key <= dateKey(easterEnd)) return 'easter';
-
-		if (month >= 2 && month <= 4) return 'spring';
-		if (month >= 5 && month <= 7) return 'summer';
-		if (month >= 8 && month <= 10) return 'autumn';
-		return 'winter';
+		return seasonForMonth(month);
 	}
 
 	function seasonForMonth(month) {

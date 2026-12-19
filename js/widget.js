@@ -363,39 +363,29 @@ function updateWheelBadge(status) {
 	}, 1000);
 }
 
+function spinBlockReason(status) {
+	if (!status.enabled) return rhT('The lucky wheel is currently disabled.');
+	if (status.current_points < status.min_points) return rhT('At least {points} points needed.', { points: status.min_points });
+	if (!status.can_spin) return rhT('The lucky wheel is still cooling down.');
+	return '';
+}
+
 function checkSpinButtonState() {
 	const btn = document.getElementById('rewardhub-wheel-spin-btn');
 	const msg = document.getElementById('rewardhub-wheel-msg');
 	if (!btn) return;
 
-	if (widgetState.isSpinning) {
-		btn.disabled = true;
-		return;
-	}
-
 	const status = widgetState.wheelStatus;
-	if (!status) {
+	if (widgetState.isSpinning || !status) {
 		btn.disabled = true;
 		return;
 	}
 
-	if (widgetState.showingResult) {
-		btn.disabled = !(status.enabled && status.can_spin && status.current_points >= status.min_points);
-		return;
-	}
-
-	if (!status.enabled) {
-		btn.disabled = true;
-		if (msg) msg.textContent = rhT('The lucky wheel is currently disabled.');
-	} else if (status.current_points < status.min_points) {
-		btn.disabled = true;
-		if (msg) msg.textContent = rhT('At least {points} points needed.', { points: status.min_points });
-	} else if (!status.can_spin) {
-		btn.disabled = true;
-		if (msg) msg.textContent = rhT('The lucky wheel is still cooling down.');
-	} else {
-		btn.disabled = false;
-		if (msg) msg.textContent = rhT('Click spin to try your luck!');
+	const blocked = spinBlockReason(status);
+	btn.disabled = blocked !== '';
+	// nach einem Dreh bleibt das Ergebnis stehen
+	if (!widgetState.showingResult && msg) {
+		msg.textContent = blocked || rhT('Click spin to try your luck!');
 	}
 }
 
