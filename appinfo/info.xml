@@ -13,6 +13,7 @@
         * Dashboard widget
         * Optional bonus tasks with free text and admin-reviewed submissions (off by default)
         * Automatic holiday and season designs with decorative motifs and admin switches
+        * English and German, each user picks the language on first start (more languages via a translation file)
     </description>
     <description lang="de">
         RewardHub ist ein Gamification-System für Nextcloud, das Mitarbeiter motiviert durch:
@@ -24,8 +25,9 @@
         * Dashboard-Widget für schnellen Überblick
         * Optionale Bonus-Aufgaben mit freiem Text und prüfbaren Einreichungen (standardmäßig aus)
         * Automatische Feiertags- und Jahreszeiten-Designs mit Admin-Schaltern
+        * Deutsch und Englisch, jeder wählt die Sprache beim ersten Start (weitere Sprachen über eine Übersetzungsdatei)
     </description>
-    <version>1.9.0</version>
+    <version>1.10.0</version>
     <licence>agpl</licence>
     <author>Gamerhund</author>
     <namespace>RewardHub</namespace>

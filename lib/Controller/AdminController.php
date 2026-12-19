@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace OCA\RewardHub\Controller;
 
+use OCA\RewardHub\Service\LanguageService;
 use OCA\RewardHub\Service\RewardService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\DataResponse;
+use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUserSession;
 
@@ -14,15 +16,22 @@ class AdminController extends Controller {
 	private const SEASONAL_THEMES = ['spring', 'summer', 'autumn', 'winter', 'easter', 'halloween', 'christmas', 'silvester', 'newyear'];
 	private RewardService $rewardService;
 	private IUserSession $userSession;
+	private LanguageService $languages;
 
 	public function __construct(
 		IRequest $request,
 		RewardService $rewardService,
-		IUserSession $userSession
+		IUserSession $userSession,
+		LanguageService $languages
 	) {
 		parent::__construct('rewardhub', $request);
 		$this->rewardService = $rewardService;
 		$this->userSession = $userSession;
+		$this->languages = $languages;
+	}
+
+	private function l(): IL10N {
+		return $this->languages->getL10N();
 	}
 
 	private const MAX_POINTS = 1000000;
@@ -46,7 +55,7 @@ class AdminController extends Controller {
 
 	public function getConfig(): DataResponse {
 		if (!$this->checkAdmin()) {
-			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+			return new DataResponse(['error' => $this->l()->t('Permission denied')], 403);
 		}
 		$config = [
 			'leaderboard_enabled' => $this->rewardService->getConfig('leaderboard_enabled', '1'),
@@ -62,18 +71,18 @@ class AdminController extends Controller {
 
 	public function setConfig(string $key, string $value): DataResponse {
 		if (!$this->checkAdmin()) {
-			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+			return new DataResponse(['error' => $this->l()->t('Permission denied')], 403);
 		}
 		if ($key === 'seasonal_themes') {
 			$submittedThemes = json_decode($value, true);
 			if (!is_array($submittedThemes)) {
-				return new DataResponse(['error' => 'Ungültige saisonale Design-Einstellungen'], 400);
+				return new DataResponse(['error' => $this->l()->t('Invalid seasonal design settings')], 400);
 			}
 			$themes = [];
 			foreach (self::SEASONAL_THEMES as $theme) {
 				$enabled = $submittedThemes[$theme] ?? true;
 				if (!is_bool($enabled) && !in_array($enabled, [0, 1, '0', '1'], true)) {
-					return new DataResponse(['error' => 'Ungültiger Wert für Design-Thema: ' . $theme], 400);
+					return new DataResponse(['error' => $this->l()->t('Invalid value for design theme: %s', [$theme])], 400);
 				}
 				$themes[$theme] = in_array($enabled, [true, 1, '1'], true);
 			}
@@ -83,13 +92,13 @@ class AdminController extends Controller {
 		$booleanKeys = ['leaderboard_enabled', 'wheel_enabled', 'seasonal_design_enabled', 'bonus_enabled'];
 		$numberKeys = ['wheel_min_points', 'wheel_cooldown_hours'];
 		if (!in_array($key, array_merge($booleanKeys, $numberKeys, ['seasonal_themes']), true)) {
-			return new DataResponse(['error' => 'Unbekannte Einstellung'], 400);
+			return new DataResponse(['error' => $this->l()->t('Unknown setting')], 400);
 		}
 		if (in_array($key, $booleanKeys, true) && !in_array($value, ['0', '1'], true)) {
-			return new DataResponse(['error' => 'Ungültiger Einstellungswert'], 400);
+			return new DataResponse(['error' => $this->l()->t('Invalid setting value')], 400);
 		}
 		if (in_array($key, $numberKeys, true) && (!ctype_digit($value) || (int)$value > 1000000)) {
-			return new DataResponse(['error' => 'Ungültiger Zahlenwert'], 400);
+			return new DataResponse(['error' => $this->l()->t('Invalid number')], 400);
 		}
 		$this->rewardService->setConfig($key, $value);
 		return new DataResponse(['success' => true]);
@@ -97,25 +106,25 @@ class AdminController extends Controller {
 
 	public function getLevels(): DataResponse {
 		if (!$this->checkAdmin()) {
-			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+			return new DataResponse(['error' => $this->l()->t('Permission denied')], 403);
 		}
 		return new DataResponse(['levels' => $this->rewardService->getLevels()]);
 	}
 
 	public function setLevels(array $levels): DataResponse {
 		if (!$this->checkAdmin()) {
-			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+			return new DataResponse(['error' => $this->l()->t('Permission denied')], 403);
 		}
 		$clean = [];
 		foreach ($levels as $level) {
 			if (!is_array($level)) {
-				return $this->invalid('Ungültige Rangliste');
+				return $this->invalid($this->l()->t('Invalid rank list'));
 			}
 			$name = $this->cleanText((string)($level['name'] ?? ''), 64);
 			$minPoints = filter_var($level['min_points'] ?? null, FILTER_VALIDATE_INT);
 			$order = filter_var($level['order'] ?? null, FILTER_VALIDATE_INT);
 			if ($name === null || $minPoints === false || $minPoints < 0 || $minPoints > self::MAX_POINTS || $order === false) {
-				return $this->invalid('Jeder Rang braucht einen Namen (max. 64 Zeichen) und gültige Punkte');
+				return $this->invalid($this->l()->t('Every rank needs a name (max. 64 characters) and valid points'));
 			}
 			$clean[] = ['name' => $name, 'min_points' => $minPoints, 'order' => $order];
 		}
@@ -125,18 +134,18 @@ class AdminController extends Controller {
 
 	public function getWheelPrizes(): DataResponse {
 		if (!$this->checkAdmin()) {
-			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+			return new DataResponse(['error' => $this->l()->t('Permission denied')], 403);
 		}
 		return new DataResponse(['prizes' => $this->rewardService->getWheelPrizes()]);
 	}
 
 	public function addWheelPrize(string $name, int $points, int $weight): DataResponse {
 		if (!$this->checkAdmin()) {
-			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+			return new DataResponse(['error' => $this->l()->t('Permission denied')], 403);
 		}
 		$name = $this->cleanText($name, 200);
 		if ($name === null || $points < 0 || $points > self::MAX_POINTS || $weight < 1 || $weight > 1000) {
-			return $this->invalid('Preis braucht einen Namen (max. 200 Zeichen), Punkte ab 0 und ein Gewicht von 1 bis 1000');
+			return $this->invalid($this->l()->t('A prize needs a name (max. 200 characters), points from 0 and a weight from 1 to 1000'));
 		}
 		$this->rewardService->addWheelPrize($name, $points, $weight);
 		return new DataResponse(['success' => true]);
@@ -144,7 +153,7 @@ class AdminController extends Controller {
 
 	public function deleteWheelPrize(int $id): DataResponse {
 		if (!$this->checkAdmin()) {
-			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+			return new DataResponse(['error' => $this->l()->t('Permission denied')], 403);
 		}
 		$this->rewardService->deleteWheelPrize($id);
 		return new DataResponse(['success' => true]);
@@ -152,11 +161,11 @@ class AdminController extends Controller {
 
 	public function addReward(int $points, string $reward): DataResponse {
 		if (!$this->checkAdmin()) {
-			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+			return new DataResponse(['error' => $this->l()->t('Permission denied')], 403);
 		}
 		$reward = $this->cleanText($reward, 200);
 		if ($reward === null || $points < 1 || $points > self::MAX_POINTS) {
-			return $this->invalid('Belohnung braucht einen Namen (max. 200 Zeichen) und mindestens 1 Punkt');
+			return $this->invalid($this->l()->t('A reward needs a name (max. 200 characters) and at least 1 point'));
 		}
 		$this->rewardService->addReward($points, $reward);
 		return new DataResponse(['success' => true]);
@@ -164,7 +173,7 @@ class AdminController extends Controller {
 
 	public function deleteReward(int $id): DataResponse {
 		if (!$this->checkAdmin()) {
-			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+			return new DataResponse(['error' => $this->l()->t('Permission denied')], 403);
 		}
 		$this->rewardService->deleteReward($id);
 		return new DataResponse(['success' => true]);
@@ -172,11 +181,11 @@ class AdminController extends Controller {
 
 	public function addLevel(string $name, int $minPoints, int $order): DataResponse {
 		if (!$this->checkAdmin()) {
-			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+			return new DataResponse(['error' => $this->l()->t('Permission denied')], 403);
 		}
 		$name = $this->cleanText($name, 64);
 		if ($name === null || $minPoints < 0 || $minPoints > self::MAX_POINTS) {
-			return $this->invalid('Rang braucht einen Namen (max. 64 Zeichen) und Punkte ab 0');
+			return $this->invalid($this->l()->t('A rank needs a name (max. 64 characters) and points from 0'));
 		}
 		$this->rewardService->addLevel($name, $minPoints, $order);
 		return new DataResponse(['success' => true]);
@@ -184,7 +193,7 @@ class AdminController extends Controller {
 
 	public function deleteLevel(int $id): DataResponse {
 		if (!$this->checkAdmin()) {
-			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+			return new DataResponse(['error' => $this->l()->t('Permission denied')], 403);
 		}
 		$this->rewardService->deleteLevel($id);
 		return new DataResponse(['success' => true]);
@@ -192,13 +201,13 @@ class AdminController extends Controller {
 
 	public function createTraining(string $title, int $points, int $maxParticipants, string $distribution, ?string $calendarEventId = null): DataResponse {
 		if (!$this->checkAdmin()) {
-			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+			return new DataResponse(['error' => $this->l()->t('Permission denied')], 403);
 		}
 		$title = $this->cleanText($title, 200);
 		if ($title === null || $points < 1 || $points > self::MAX_POINTS || $maxParticipants < 1 || $maxParticipants > 10000
 			|| !in_array($distribution, ['equal', 'first_only', 'top_three'], true)
 			|| ($calendarEventId !== null && mb_strlen($calendarEventId, 'UTF-8') > 255)) {
-			return $this->invalid('Schulung: Titel (max. 200 Zeichen), Punkte ab 1, Teilnehmer ab 1 und eine gültige Verteilung angeben');
+			return $this->invalid($this->l()->t('Training: enter a title (max. 200 characters), points from 1, participants from 1 and a valid distribution'));
 		}
 		$user = $this->userSession->getUser();
 		$id = $this->rewardService->createTraining($title, $points, $maxParticipants, $distribution, $user->getUID(), $calendarEventId);
@@ -207,14 +216,14 @@ class AdminController extends Controller {
 
 	public function getTrainings(): DataResponse {
 		if (!$this->checkAdmin()) {
-			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+			return new DataResponse(['error' => $this->l()->t('Permission denied')], 403);
 		}
 		return new DataResponse(['trainings' => $this->rewardService->getTrainings()]);
 	}
 
 	public function completeTraining(int $id): DataResponse {
 		if (!$this->checkAdmin()) {
-			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+			return new DataResponse(['error' => $this->l()->t('Permission denied')], 403);
 		}
 		$user = $this->userSession->getUser();
 		$result = $this->rewardService->completeTraining($id, $user->getUID());
@@ -223,7 +232,7 @@ class AdminController extends Controller {
 
 	public function deleteTraining(int $id): DataResponse {
 		if (!$this->checkAdmin()) {
-			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+			return new DataResponse(['error' => $this->l()->t('Permission denied')], 403);
 		}
 		$this->rewardService->deleteTraining($id);
 		return new DataResponse(['success' => true]);
@@ -231,17 +240,17 @@ class AdminController extends Controller {
 
 	public function getUsers(): DataResponse {
 		if (!$this->checkAdmin()) {
-			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+			return new DataResponse(['error' => $this->l()->t('Permission denied')], 403);
 		}
 		return new DataResponse(['users' => $this->rewardService->getAllUsersWithStats()]);
 	}
 
 	public function toggleUserVisibility(string $uid): DataResponse {
 		if (!$this->checkAdmin()) {
-			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+			return new DataResponse(['error' => $this->l()->t('Permission denied')], 403);
 		}
 		if (!$this->rewardService->userExists($uid)) {
-			return $this->invalid('Benutzer nicht gefunden');
+			return $this->invalid($this->l()->t('User not found'));
 		}
 		$this->rewardService->toggleUserVisibility($uid);
 		return new DataResponse(['success' => true]);
@@ -249,26 +258,26 @@ class AdminController extends Controller {
 
 	public function getBadges(): DataResponse {
 		if (!$this->checkAdmin()) {
-			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+			return new DataResponse(['error' => $this->l()->t('Permission denied')], 403);
 		}
 		return new DataResponse(['badges' => $this->rewardService->getBadgeDefinitions()]);
 	}
 
 	public function addBadge(string $name, string $description, string $conditionType, int $threshold, ?string $reasonFilter = null): DataResponse {
 		if (!$this->checkAdmin()) {
-			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+			return new DataResponse(['error' => $this->l()->t('Permission denied')], 403);
 		}
 		$name = $this->cleanText($name, 128);
 		$description = trim($description);
 		if ($name === null || mb_strlen($description, 'UTF-8') > 255
 			|| !in_array($conditionType, ['points_total', 'activity_count', 'reason_count'], true)
 			|| $threshold < 1 || $threshold > self::MAX_POINTS) {
-			return $this->invalid('Abzeichen: Name (max. 128 Zeichen), gültige Bedingung und Schwellenwert ab 1 angeben');
+			return $this->invalid($this->l()->t('Badge: enter a name (max. 128 characters), a valid condition and a threshold from 1'));
 		}
 		if ($conditionType === 'reason_count') {
 			$reasonFilter = $this->cleanText((string)$reasonFilter, 255);
 			if ($reasonFilter === null) {
-				return $this->invalid('Für „bestimmter Grund“ muss ein Suchtext angegeben werden');
+				return $this->invalid($this->l()->t('Enter a search text for “specific reason”'));
 			}
 		} else {
 			$reasonFilter = null;
@@ -279,7 +288,7 @@ class AdminController extends Controller {
 
 	public function deleteBadge(int $id): DataResponse {
 		if (!$this->checkAdmin()) {
-			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+			return new DataResponse(['error' => $this->l()->t('Permission denied')], 403);
 		}
 		$this->rewardService->deleteBadge($id);
 		return new DataResponse(['success' => true]);
@@ -287,14 +296,14 @@ class AdminController extends Controller {
 
 	public function getRedemptions(): DataResponse {
 		if (!$this->checkAdmin()) {
-			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+			return new DataResponse(['error' => $this->l()->t('Permission denied')], 403);
 		}
 		return new DataResponse(['redemptions' => $this->rewardService->getRecentRedemptions()]);
 	}
 
 	public function getSeasonalEvents(): DataResponse {
 		if (!$this->checkAdmin()) {
-			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+			return new DataResponse(['error' => $this->l()->t('Permission denied')], 403);
 		}
 		return new DataResponse([
 			'events' => $this->rewardService->getSeasonalEventsForAdmin(),
@@ -304,7 +313,7 @@ class AdminController extends Controller {
 
 	public function createSeasonalEvent(string $season, string $title, int $points, ?string $description = null, int $doorNumber = 0): DataResponse {
 		if (!$this->checkAdmin()) {
-			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+			return new DataResponse(['error' => $this->l()->t('Permission denied')], 403);
 		}
 		$user = $this->userSession->getUser();
 		$result = $this->rewardService->createSeasonalEvent($season, $doorNumber, $title, $description ?? '', $points, $user->getUID());
@@ -313,7 +322,7 @@ class AdminController extends Controller {
 
 	public function deleteSeasonalEvent(int $eventId): DataResponse {
 		if (!$this->checkAdmin()) {
-			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+			return new DataResponse(['error' => $this->l()->t('Permission denied')], 403);
 		}
 		$result = $this->rewardService->deleteSeasonalEvent($eventId);
 		return new DataResponse($result, $result['success'] ? 200 : 400);
@@ -321,10 +330,10 @@ class AdminController extends Controller {
 
 	public function reviewSeasonalClaim(int $claimId, string $decision): DataResponse {
 		if (!$this->checkAdmin()) {
-			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+			return new DataResponse(['error' => $this->l()->t('Permission denied')], 403);
 		}
 		if (!in_array($decision, ['approve', 'reject'], true)) {
-			return new DataResponse(['error' => 'Ungültige Prüfentscheidung'], 400);
+			return new DataResponse(['error' => $this->l()->t('Invalid review decision')], 400);
 		}
 		$user = $this->userSession->getUser();
 		$result = $this->rewardService->reviewSeasonalClaim($claimId, $decision === 'approve', $user->getUID());

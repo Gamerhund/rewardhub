@@ -124,8 +124,13 @@
 		return '';
 	}
 
+	function makeCollator() {
+		const locale = global.RewardHubL10n ? global.RewardHubL10n.locale : undefined;
+		return new Intl.Collator(locale, { sensitivity: 'base', numeric: true });
+	}
+
 	function sortUsers(users, order = 'points_desc') {
-		const collator = new Intl.Collator('de', { sensitivity: 'base', numeric: true });
+		const collator = makeCollator();
 		return users.slice().sort((a, b) => {
 			if (order === 'points_asc') return Number(a.points) - Number(b.points) || collator.compare(a.displayName || '', b.displayName || '');
 			if (order === 'name_asc') return collator.compare(a.displayName || '', b.displayName || '');
@@ -135,7 +140,7 @@
 	}
 
 	function sortTrainings(items, order = 'newest') {
-		const collator = new Intl.Collator('de', { sensitivity: 'base', numeric: true });
+		const collator = makeCollator();
 		return items.slice().sort((a, b) => {
 			if (order === 'open_first') {
 				const statusOrder = Number(a.status === 'completed') - Number(b.status === 'completed');
@@ -148,7 +153,7 @@
 	}
 
 	function sortSeasonalEvents(items, order = 'door') {
-		const collator = new Intl.Collator('de', { sensitivity: 'base', numeric: true });
+		const collator = makeCollator();
 		return items.slice().sort((a, b) => {
 			if (order === 'title') return collator.compare(a.title || '', b.title || '');
 			if (order === 'points_desc') return Number(b.points) - Number(a.points) || collator.compare(a.title || '', b.title || '');

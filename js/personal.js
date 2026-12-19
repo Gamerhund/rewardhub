@@ -22,7 +22,7 @@ async function loadPersonalData() {
 			loadPersonalTrainings()
 		]);
 	} catch (error) {
-		console.error('Fehler beim Laden der persönlichen Daten:', error);
+		console.error('RewardHub: loading personal data failed', error);
 	}
 }
 
@@ -38,9 +38,9 @@ async function loadSummary() {
 		const progText = document.getElementById('rewardhub-progress-text');
 
 		if (pts) pts.textContent = data.points;
-		if (lvl) lvl.textContent = `Rang: ${data.level}`;
+		if (lvl) lvl.textContent = rhT('Rank: {level}', { level: data.level });
 		if (rankBadge) {
-			rankBadge.textContent = data.rank ? `Ranglisten-Platzierung: #${data.rank}` : 'Noch nicht in der Rangliste';
+			rankBadge.textContent = data.rank ? rhT('Leaderboard position: #{rank}', { rank: data.rank }) : rhT('Not on the leaderboard yet');
 		}
 
 		if (data.next_goal && data.next_goal.goal) {
@@ -48,10 +48,10 @@ async function loadSummary() {
 			const remaining = data.next_goal.remaining;
 			const pct = Math.min(100, Math.max(0, ((goal - remaining) / goal) * 100));
 			if (progFill) progFill.style.width = pct + '%';
-			if (progText) progText.textContent = `Nächstes Ziel: ${data.next_goal.level_name} (${goal} P, noch ${remaining} P fehlen)`;
+			if (progText) progText.textContent = rhT('Next goal: {level} ({goal} P, {remaining} P to go)', { level: data.next_goal.level_name, goal, remaining });
 		} else {
 			if (progFill) progFill.style.width = '100%';
-			if (progText) progText.textContent = 'Höchste Rangstufe erreicht! 🏆';
+			if (progText) progText.textContent = rhT('Highest rank reached!') + ' 🏆';
 		}
 
 		const lastCard = document.getElementById('rewardhub-last-received-card');
@@ -60,14 +60,14 @@ async function loadSummary() {
 				const lr = data.last_received;
 				lastCard.innerHTML = `
 					<div style="display: flex; justify-content: space-between; align-items: center;">
-						<span style="font-weight: 700; font-size: 18px; color: var(--color-primary);">+${lr.points} Punkte</span>
+						<span style="font-weight: 700; font-size: 18px; color: var(--color-primary);">${escapeHtml(rhT('+{points} points', { points: lr.points }))}</span>
 						<span style="font-size: 12px; color: var(--color-text-maxcontrast);">${escapeHtml(formatDate(lr.date))}</span>
 					</div>
-					<div style="font-weight: 500; font-size: 14px; margin-top: 4px; color: var(--color-main-text);">${escapeHtml(lr.reason)}</div>
-					${lr.comment ? `<div style="font-size: 12px; color: var(--color-text-maxcontrast); margin-top: 4px; font-style: italic;">"${escapeHtml(lr.comment)}"</div>` : ''}
+					<div style="font-weight: 500; font-size: 14px; margin-top: 4px; color: var(--color-main-text);">${escapeHtml(lr.reason_label || lr.reason)}</div>
+					${lr.comment ? `<div style="font-size: 12px; color: var(--color-text-maxcontrast); margin-top: 4px; font-style: italic;">"${escapeHtml(lr.comment_label || lr.comment)}"</div>` : ''}
 				`;
 			} else {
-				lastCard.innerHTML = '<div style="color: var(--color-text-maxcontrast); font-size: 13px;">Bisher noch keine Punkte erhalten.</div>';
+				lastCard.innerHTML = `<div style="color: var(--color-text-maxcontrast); font-size: 13px;">${escapeHtml(rhT('No points received yet.'))}</div>`;
 			}
 		}
 
@@ -82,7 +82,7 @@ async function loadSummary() {
 					badgesContainer.appendChild(el);
 				});
 			} else {
-				badgesContainer.innerHTML = '<span style="font-size: 13px; color: var(--color-text-maxcontrast);">Noch keine Abzeichen gesammelt.</span>';
+				badgesContainer.innerHTML = `<span style="font-size: 13px; color: var(--color-text-maxcontrast);">${escapeHtml(rhT('No badges collected yet.'))}</span>`;
 			}
 		}
 
@@ -96,12 +96,12 @@ async function loadSummary() {
 					const canAfford = data.points >= reward.points;
 
 					card.innerHTML = `
-						<div class="rewardhub-reward-points">${reward.points} P</div>
+						<div class="rewardhub-reward-points">${escapeHtml(rhT('{points} P', { points: reward.points }))}</div>
 						<div class="rewardhub-reward-name">${escapeHtml(reward.reward)}</div>
 						<button class="rewardhub-button ${canAfford ? 'rewardhub-button-primary' : 'rewardhub-button-secondary'}" 
 							${canAfford ? '' : 'disabled'} 
 							style="margin-top: 10px; width: 100%; font-size: 12px; padding: 6px;">
-							${canAfford ? 'Einlösen' : 'Zu wenig Punkte'}
+							${escapeHtml(canAfford ? rhT('Redeem') : rhT('Not enough points'))}
 						</button>
 					`;
 
@@ -111,7 +111,7 @@ async function loadSummary() {
 					rewardsContainer.appendChild(card);
 				});
 			} else {
-				rewardsContainer.innerHTML = '<div style="color: var(--color-text-maxcontrast); font-size: 13px;">Keine Belohnungen verfügbar.</div>';
+				rewardsContainer.innerHTML = `<div style="color: var(--color-text-maxcontrast); font-size: 13px;">${escapeHtml(rhT('No rewards available.'))}</div>`;
 			}
 		}
 
@@ -124,22 +124,22 @@ async function loadSummary() {
 					row.className = 'rewardhub-activity';
 					row.innerHTML = `
 						<div>
-							<div class="rewardhub-activity-reason">${escapeHtml(act.reason)}</div>
+							<div class="rewardhub-activity-reason">${escapeHtml(act.reason_label || act.reason)}</div>
 							<div class="rewardhub-activity-date">${escapeHtml(formatDate(act.date))}</div>
 						</div>
 						<div class="rewardhub-activity-points" style="color: ${act.points >= 0 ? '#10b981' : '#ef4444'};">
-							${act.points > 0 ? '+' : ''}${act.points} P
+							${escapeHtml(rhT('{points} P', { points: (act.points > 0 ? '+' : '') + act.points }))}
 						</div>
 					`;
 					activitiesContainer.appendChild(row);
 				});
 			} else {
-				activitiesContainer.innerHTML = '<div style="color: var(--color-text-maxcontrast); font-size: 13px;">Keine Aktivitäten vorhanden.</div>';
+				activitiesContainer.innerHTML = `<div style="color: var(--color-text-maxcontrast); font-size: 13px;">${escapeHtml(rhT('No activities yet.'))}</div>`;
 			}
 		}
 
 	} catch (e) {
-		console.error('Fehler beim Laden der Übersicht:', e);
+		console.error('RewardHub: loading the overview failed', e);
 	}
 }
 
@@ -154,7 +154,7 @@ async function loadPersonalTrainings() {
 		personalTrainings = Array.isArray(data.trainings) ? data.trainings : [];
 		renderPersonalTrainings();
 	} catch (e) {
-		container.innerHTML = '<div style="color: var(--color-text-maxcontrast); font-size: 13px;">Schulungen konnten nicht geladen werden.</div>';
+		container.innerHTML = `<div style="color: var(--color-text-maxcontrast); font-size: 13px;">${escapeHtml(rhT('Trainings could not be loaded.'))}</div>`;
 	}
 }
 
@@ -162,7 +162,7 @@ function renderPersonalTrainings() {
 	const container = document.getElementById('rewardhub-personal-trainings');
 	if (!container) return;
 	if (personalTrainings.length === 0) {
-		container.innerHTML = '<div style="color: var(--color-text-maxcontrast); font-size: 13px;">Aktuell keine offenen Schulungen oder Termine.</div>';
+		container.innerHTML = `<div style="color: var(--color-text-maxcontrast); font-size: 13px;">${escapeHtml(rhT('No open trainings or events right now.'))}</div>`;
 		return;
 	}
 	const order = document.getElementById('rewardhub-personal-trainings-sort')?.value || 'newest';
@@ -175,18 +175,18 @@ function renderPersonalTrainings() {
 		const isJoined = Array.isArray(training.participants) && training.participants.some(participant => participant.user === user);
 		const isFull = Number(training.current_participants) >= Number(training.max_participants);
 		const disabled = isJoined || isFull;
-		const buttonText = isJoined ? 'Bereits angemeldet' : (isFull ? 'Voll belegt' : 'Teilnehmen');
+		const buttonText = isJoined ? rhT('Already registered') : (isFull ? rhT('Fully booked') : rhT('Join'));
 		card.innerHTML = `
 			<div style="display: flex; justify-content: space-between; width: 100%; align-items: center;">
 				<strong>${escapeHtml(training.title)}</strong>
-				<span style="font-weight: 700; color: var(--color-primary);">${escapeHtml(training.points)} Punkte</span>
+				<span style="font-weight: 700; color: var(--color-primary);">${escapeHtml(rhN('%n point', '%n points', Number(training.points)))}</span>
 			</div>
 			<div style="font-size: 12px; color: var(--color-text-maxcontrast);">
-				Belegte Plätze: ${escapeHtml(training.current_participants)} von ${escapeHtml(training.max_participants)}
-				${training.calendar_event_id ? `| Termin-ID: ${escapeHtml(training.calendar_event_id)}` : ''}
+				${escapeHtml(rhT('Places taken: {taken} of {max}', { taken: training.current_participants, max: training.max_participants }))}
+				${training.calendar_event_id ? '| ' + escapeHtml(rhT('Event ID: {id}', { id: training.calendar_event_id })) : ''}
 			</div>
 			<button class="rewardhub-button rewardhub-button-primary rewardhub-btn-join" ${disabled ? 'disabled' : ''} style="padding: 6px 14px; font-size: 12px; margin-top: 4px;">
-				${buttonText}
+				${escapeHtml(buttonText)}
 			</button>
 		`;
 		if (!disabled) card.querySelector('.rewardhub-btn-join').addEventListener('click', () => joinTraining(training.id, training.title));
@@ -195,7 +195,7 @@ function renderPersonalTrainings() {
 }
 
 async function joinTraining(id, title) {
-	if (!confirm(`Möchtest du dich für "${title}" anmelden, um Punkte zu erhalten?`)) {
+	if (!confirm(rhT('Register for "{title}" to earn points?', { title }))) {
 		return;
 	}
 
@@ -205,18 +205,18 @@ async function joinTraining(id, title) {
 		});
 		const result = await res.json();
 		if (result.success) {
-			alert('Erfolgreich für den Termin angemeldet!');
+			alert(rhT('Registered for the event!'));
 			loadPersonalTrainings();
 		} else {
-			alert('Fehler: ' + (result.error || 'Anmeldung fehlgeschlagen'));
+			alert(rhT('Error: {error}', { error: result.error || rhT('Registration failed') }));
 		}
 	} catch (e) {
-		alert('Fehler bei der Anmeldung');
+		alert(rhT('Registration failed'));
 	}
 }
 
 async function redeemReward(rewardId, rewardName, pointsCost) {
-	if (!confirm(`Möchtest du "${rewardName}" für ${pointsCost} Punkte einlösen?`)) {
+	if (!confirm(rhT('Redeem "{reward}" for {points} points?', { reward: rewardName, points: pointsCost }))) {
 		return;
 	}
 
@@ -229,13 +229,13 @@ async function redeemReward(rewardId, rewardName, pointsCost) {
 		const result = await res.json();
 
 		if (result.success) {
-			alert(`Erfolgreich eingelöst: ${rewardName}!`);
+			alert(rhT('Redeemed: {reward}!', { reward: rewardName }));
 			loadPersonalData();
 		} else {
-			alert('Fehler: ' + (result.error || 'Konnte nicht eingelöst werden'));
+			alert(rhT('Error: {error}', { error: result.error || rhT('Could not be redeemed') }));
 		}
 	} catch (error) {
-		alert('Fehler beim Einlösen der Belohnung');
+		alert(rhT('Redeeming the reward failed'));
 	}
 }
 
@@ -243,7 +243,7 @@ function formatDate(dateString) {
 	if (!dateString) return '-';
 	const date = new Date(String(dateString).replace(' ', 'T'));
 	if (isNaN(date.getTime())) return dateString;
-	return date.toLocaleDateString('de-DE', {
+	return date.toLocaleString(window.RewardHubL10n.locale, {
 		day: '2-digit',
 		month: '2-digit',
 		year: 'numeric',

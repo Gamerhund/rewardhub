@@ -471,3 +471,41 @@
 .rewardhub-app [hidden] {
 	display: none !important;
 }
+
+/* Sprachwahl beim ersten Start */
+.rewardhub-language-dialog {
+	position: fixed;
+	inset: 0;
+	z-index: 10000;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(0, 0, 0, 0.45);
+}
+
+.rewardhub-language-box {
+	width: min(420px, calc(100vw - 32px));
+	padding: 24px;
+	border-radius: var(--border-radius-large, 12px);
+	background: var(--color-main-background);
+	box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+}
+
+.rewardhub-language-box h2 {
+	margin: 0 0 8px;
+}
+
+.rewardhub-language-box p {
+	margin: 0 0 16px;
+	color: var(--color-text-maxcontrast);
+}
+
+.rewardhub-language-options {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.rewardhub-language-options .rewardhub-button {
+	width: 100%;
+}

@@ -37,7 +37,7 @@ async function loadAllData() {
 			loadSeasonalEvents()
 		]);
 	} catch (error) {
-		console.error('Fehler beim Laden der Daten:', error);
+		console.error('RewardHub: loading data failed', error);
 	}
 }
 
@@ -54,10 +54,10 @@ async function loadUserPoints() {
 				const progress = ((data.nextGoal.goal - data.nextGoal.remaining) / data.nextGoal.goal) * 100;
 				document.getElementById('rewardhub-progress-fill').style.width = progress + '%';
 				document.getElementById('rewardhub-progress-text').textContent =
-					`Nächstes Ziel: ${data.nextGoal.goal} Punkte (noch ${data.nextGoal.remaining})`;
+					rhT('Next goal: {goal} points ({remaining} to go)', { goal: data.nextGoal.goal, remaining: data.nextGoal.remaining });
 			} else {
 				document.getElementById('rewardhub-progress-fill').style.width = '100%';
-				document.getElementById('rewardhub-progress-text').textContent = 'Maximales Level erreicht!';
+				document.getElementById('rewardhub-progress-text').textContent = rhT('Highest level reached!');
 			}
 
 			const badgesContainer = document.getElementById('rewardhub-badges');
@@ -71,7 +71,7 @@ async function loadUserPoints() {
 
 		}
 	} catch (error) {
-		console.error('Fehler beim Laden der Punkte:', error);
+		console.error('RewardHub: loading points failed', error);
 	}
 }
 
@@ -83,7 +83,7 @@ async function loadWheelStatus() {
 		updateSpinButton();
 	} catch (error) {
 		const result = document.getElementById('rewardhub-wheel-result');
-		if (result) result.textContent = 'Glücksrad konnte nicht geladen werden.';
+		if (result) result.textContent = rhT('Lucky wheel could not be loaded.');
 	}
 }
 
@@ -105,7 +105,7 @@ function drawMainWheel(prizes, angle) {
 		context.fillStyle = '#737373';
 		context.font = '16px sans-serif';
 		context.textAlign = 'center';
-		context.fillText('Keine Preise', center, center);
+		context.fillText(rhT('No prizes'), center, center);
 		return;
 	}
 
@@ -164,7 +164,7 @@ async function loadActivities() {
 				activityElement.className = 'rewardhub-activity';
 				activityElement.innerHTML = `
 					<div>
-					<div class="rewardhub-activity-reason">${escapeHtml(activity.reason)}</div>
+					<div class="rewardhub-activity-reason">${escapeHtml(activity.reason_label || activity.reason)}</div>
 					<div class="rewardhub-activity-date">${escapeHtml(formatDate(activity.date))}</div>
 					</div>
 					<div class="rewardhub-activity-points">${activity.points > 0 ? '+' : ''}${activity.points}</div>
@@ -173,7 +173,7 @@ async function loadActivities() {
 			});
 		}
 	} catch (error) {
-		console.error('Fehler beim Laden der Aktivitäten:', error);
+		console.error('RewardHub: loading activities failed', error);
 	}
 }
 
@@ -199,7 +199,7 @@ async function loadRewards() {
 			});
 		}
 	} catch (error) {
-		console.error('Fehler beim Laden der Belohnungen:', error);
+		console.error('RewardHub: loading rewards failed', error);
 	}
 }
 
@@ -217,11 +217,11 @@ async function loadLeaderboard() {
 			const currentUid = (window.OC && OC.getCurrentUser) ? OC.getCurrentUser().uid : '';
 			const own = leaderboardEntries.find(entry => entry.uid === currentUid);
 			if (rankElement) {
-				rankElement.textContent = own ? `Platz ${own.rank} von ${leaderboardEntries.length}` : '';
+				rankElement.textContent = own ? rhT('Rank {rank} of {total}', { rank: own.rank, total: leaderboardEntries.length }) : '';
 			}
 		}
 	} catch (error) {
-		console.error('Fehler beim Laden der Rangliste:', error);
+		console.error('RewardHub: loading leaderboard failed', error);
 	}
 }
 
@@ -254,7 +254,7 @@ async function loadSeasonalEvents() {
 		renderSeasonalEvents();
 	} catch (error) {
 		const container = document.getElementById('rewardhub-seasonal-events');
-		if (container) container.textContent = 'Bonus-Aufgaben konnten nicht geladen werden.';
+		if (container) container.textContent = rhT('Bonus tasks could not be loaded.');
 	}
 }
 
@@ -275,24 +275,24 @@ function renderSeasonalEvents() {
 	sorted.forEach(event => {
 		const item = document.createElement('article');
 		item.className = 'rewardhub-seasonal-event' + (event.is_open ? '' : ' is-locked');
-		const door = Number(event.door_number) > 0 ? `<span class="rewardhub-seasonal-door">Tag ${escapeHtml(event.door_number)}</span>` : '';
+		const door = Number(event.door_number) > 0 ? `<span class="rewardhub-seasonal-door">${escapeHtml(rhT('Day {day}', { day: event.door_number }))}</span>` : '';
 		let status = '';
 		let action = '';
 		if (event.claim_status === 'approved') {
-			status = 'Punkte gutgeschrieben';
+			status = rhT('Points credited');
 		} else if (event.claim_status === 'pending') {
-			status = 'Wird geprüft';
+			status = rhT('Under review');
 		} else if (event.is_open) {
-			action = `<button type="button" class="rewardhub-button rewardhub-button-primary rewardhub-seasonal-claim" data-id="${escapeHtml(event.id)}">${event.claim_status === 'rejected' ? 'Erneut einreichen' : 'Erledigt melden'}</button>`;
+			action = `<button type="button" class="rewardhub-button rewardhub-button-primary rewardhub-seasonal-claim" data-id="${escapeHtml(event.id)}">${escapeHtml(event.claim_status === 'rejected' ? rhT('Submit again') : rhT('Mark as done'))}</button>`;
 		} else if (event.opens_on && todayKey < event.opens_on) {
-			status = 'Öffnet am ' + formatDateOnly(event.opens_on);
+			status = rhT('Opens on {date}', { date: formatDateOnly(event.opens_on) });
 		} else {
-			status = 'Aktion derzeit geschlossen';
+			status = rhT('Currently closed');
 		}
 		item.innerHTML = `
 			<div class="rewardhub-seasonal-event-title"><strong>${escapeHtml(event.title)}</strong>${door}</div>
 			<div class="rewardhub-seasonal-event-description">${escapeHtml(event.description)}</div>
-			<div class="rewardhub-seasonal-event-meta">${event.season === 'bonus' ? '' : escapeHtml(event.season_label) + ' · '}${escapeHtml(event.points)} Punkte${status ? ' · ' + escapeHtml(status) : ''}</div>
+			<div class="rewardhub-seasonal-event-meta">${event.season === 'bonus' ? '' : escapeHtml(event.season_label) + ' · '}${escapeHtml(rhN('%n point', '%n points', Number(event.points)))}${status ? ' · ' + escapeHtml(status) : ''}</div>
 			${action}
 		`;
 		const button = item.querySelector('.rewardhub-seasonal-claim');
@@ -305,11 +305,11 @@ async function claimSeasonalEvent(eventId) {
 	try {
 		const response = await rhFetch(OC.generateUrl('/apps/rewardhub/seasonal/events/' + encodeURIComponent(eventId) + '/claim'), { method: 'POST' });
 		const result = await response.json();
-		if (!response.ok || !result.success) throw new Error(result.error || 'Einreichen fehlgeschlagen');
-		alert(result.message || 'Aufgabe wurde eingereicht.');
+		if (!response.ok || !result.success) throw new Error(result.error || rhT('Submitting failed'));
+		alert(result.message || rhT('Task submitted.'));
 		await loadSeasonalEvents();
 	} catch (error) {
-		alert('Bonus-Aufgabe konnte nicht gemeldet werden (' + error.message + ')');
+		alert(rhT('Bonus task could not be submitted ({error})', { error: error.message }));
 	}
 }
 
@@ -317,7 +317,7 @@ let redeemInFlight = false;
 
 async function redeemReward(reward) {
 	if (redeemInFlight) return;
-	if (!confirm(`Möchtest du "${reward.reward}" für ${reward.points} Punkte einlösen?`)) return;
+	if (!confirm(rhT('Redeem "{reward}" for {points} points?', { reward: reward.reward, points: reward.points }))) return;
 	redeemInFlight = true;
 	const rewardId = reward.id;
 	try {
@@ -332,14 +332,14 @@ async function redeemReward(reward) {
 		const data = await response.json();
 
 		if (data.success) {
-			alert(`Belohnung "${data.reward}" erfolgreich eingelöst! ${data.points} Punkte wurden abgezogen.`);
+			alert(rhT('Reward "{reward}" redeemed! {points} points were deducted.', { reward: data.reward, points: data.points }));
 			loadAllData();
 		} else {
-			alert('Fehler: ' + data.error);
+			alert(rhT('Error: {error}', { error: data.error }));
 		}
 	} catch (error) {
-		console.error('Fehler beim Einlösen der Belohnung:', error);
-		alert('Fehler beim Einlösen der Belohnung');
+		console.error('RewardHub: redeeming failed', error);
+		alert(rhT('Redeeming the reward failed'));
 	} finally {
 		redeemInFlight = false;
 	}
@@ -353,7 +353,7 @@ async function spinWheel() {
 	if (!wheel || !spinButton) return;
 
 	spinButton.disabled = true;
-	resultDiv.textContent = 'Drehen...';
+	resultDiv.textContent = rhT('Spinning…');
 
 	try {
 		if (!wheelStatus) await loadWheelStatus();
@@ -361,7 +361,7 @@ async function spinWheel() {
 
 		if (!statusData || !statusData.can_spin || !statusData.token || (statusData.prizes || []).length === 0) {
 			updateSpinButton();
-			resultDiv.textContent = 'Glücksrad ist momentan nicht bereit.';
+			resultDiv.textContent = rhT('The lucky wheel is not ready right now.');
 			return;
 		}
 
@@ -373,7 +373,7 @@ async function spinWheel() {
 
 		const data = await response.json();
 		if (!data.success) {
-			resultDiv.textContent = data.error || 'Fehler beim Drehen';
+			resultDiv.textContent = data.error || rhT('Spinning failed');
 			await loadWheelStatus();
 			return;
 		}
@@ -401,13 +401,14 @@ async function spinWheel() {
 				requestAnimationFrame(animate);
 				return;
 			}
-			resultDiv.textContent = `Gewonnen: ${data.prize}!`;
-			if (data.points > 0) resultDiv.textContent += ` (+${data.points} Punkte)`;
+			resultDiv.textContent = data.points > 0
+				? rhT('You won: {prize}! (+{points} points)', { prize: data.prize, points: data.points })
+				: rhT('You won: {prize}!', { prize: data.prize });
 			loadAllData();
 		}
 		requestAnimationFrame(animate);
 	} catch (error) {
-		resultDiv.textContent = 'Fehler beim Drehen';
+		resultDiv.textContent = rhT('Spinning failed');
 		updateSpinButton();
 	}
 }
@@ -415,7 +416,7 @@ async function spinWheel() {
 function formatDate(dateString) {
 	const date = new Date(String(dateString || '').replace(' ', 'T'));
 	if (Number.isNaN(date.getTime())) return dateString || '';
-	return date.toLocaleDateString('de-DE', {
+	return date.toLocaleString(window.RewardHubL10n.locale, {
 		day: '2-digit',
 		month: '2-digit',
 		year: 'numeric',
@@ -427,7 +428,7 @@ function formatDate(dateString) {
 function formatDateOnly(dateString) {
 	const parts = String(dateString || '').split('-').map(Number);
 	if (parts.length !== 3 || parts.some(Number.isNaN)) return dateString || '';
-	return new Date(parts[0], parts[1] - 1, parts[2]).toLocaleDateString('de-DE', {
+	return new Date(parts[0], parts[1] - 1, parts[2]).toLocaleDateString(window.RewardHubL10n.locale, {
 		day: '2-digit', month: '2-digit', year: 'numeric'
 	});
 }

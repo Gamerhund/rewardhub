@@ -13,6 +13,7 @@ Node 22, keine Abhängigkeiten.
 | `security-rules.test.js` | Keine Shell-/eval-/unserialize-Aufrufe, SQL nur mit Platzhaltern, Templates escapen, Rechte und CSRF je Endpunkt, `routes.php` passt zu den Controllern, Nutzerfelder in `innerHTML` laufen durch `escapeHtml()` |
 | `domain.test.js` | Saisons, Feiertage (Ostern), Theme-Auswahl, Motiv-Plan |
 | `seasonal.test.js` | Motive im Kopfbereich, reduzierte Bewegung |
+| `l10n.test.js` | Jeder Text aus dem Code steht in jeder Sprachdatei, keine überflüssigen Einträge, Platzhalter stimmen, keine deutschen Texte mehr direkt im Code |
 
 ## Laufzeittest
 
@@ -28,6 +29,7 @@ installiert die App und spielt über HTTP durch:
 - Eingabeprüfung (0 Punkte, unbekannter Benutzer, unbekannte Belohnung)
 - Punkte vergeben, Glücksrad mit Einmal-Token und Abklingzeit, Einlösen
 - fünf gleichzeitige Einlösungen mit Guthaben für genau eine
+- Sprache: Auswahl Deutsch/Englisch, Fehlermeldungen und Verlauf in der gewählten Sprache, unbekannte Sprache abgelehnt
 - Bonus: standardmäßig aus, einschalten, melden, doppelt melden, bestätigen
 - App aus- und wieder einschalten, Daten bleiben
 - keine Fehler der App im Nextcloud-Log

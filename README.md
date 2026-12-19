@@ -1,7 +1,7 @@
 # 🏆 RewardHub
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPLv3-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-1.9.0-green.svg)](appinfo/info.xml)
+[![Version](https://img.shields.io/badge/Version-1.10.0-green.svg)](appinfo/info.xml)
 [![Nextcloud](https://img.shields.io/badge/Nextcloud-33--35-0082C9.svg)](https://nextcloud.com)
 [![CI](https://github.com/Gamerhund/rewardhub/actions/workflows/ci.yml/badge.svg)](https://github.com/Gamerhund/rewardhub/actions/workflows/ci.yml)
 [![Security](https://github.com/Gamerhund/rewardhub/actions/workflows/security.yml/badge.svg)](https://github.com/Gamerhund/rewardhub/actions/workflows/security.yml)
@@ -25,6 +25,7 @@ Gamification für Nextcloud – Punkte, Ränge, Glücksrad und Belohnungen für 
 | **Saisonales Design** | Ostern, Halloween, Weihnachten, Silvester, Neujahr und Jahreszeiten wechseln automatisch – mit passenden Motiven (Tannen, Schneeflocken, Osterhase, Kürbisse …) und komplett eingefärbtem Dashboard-Widget; global oder einzeln abschaltbar |
 | **Bonus** (optional) | Admins legen Bonus-Aufgaben mit freiem Text an; Mitarbeitende melden sie als erledigt, Punkte gibt es erst nach Prüfung. Standardmäßig aus, einschaltbar unter **Allgemeine Einstellungen** |
 | **Sortierung** | Ranglisten, offene Schulungen und Bonus-Aufgaben lassen sich nach Name, Punkten oder Datum sortieren |
+| **Sprachen** | Deutsch und Englisch; beim ersten Öffnen wählt jeder seine Sprache (oder „wie Nextcloud“), änderbar in den persönlichen Einstellungen. Weitere Sprachen: eine Datei in `l10n/` |
 
 ---
 

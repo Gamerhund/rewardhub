@@ -190,6 +190,16 @@ return [
 			'verb' => 'GET'
 		],
 		[
+			'name' => 'Rewards#getLanguage',
+			'url' => '/language',
+			'verb' => 'GET'
+		],
+		[
+			'name' => 'Rewards#setLanguage',
+			'url' => '/language',
+			'verb' => 'POST'
+		],
+		[
 			'name' => 'Rewards#getSeasonalEvents',
 			'url' => '/seasonal/events',
 			'verb' => 'GET'

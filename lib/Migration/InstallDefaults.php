@@ -4,46 +4,49 @@ declare(strict_types=1);
 
 namespace OCA\RewardHub\Migration;
 
+use OCA\RewardHub\Service\LanguageService;
 use OCP\IDBConnection;
+use OCP\IL10N;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
 
 /**
  * Startdaten bei einer Neuinstallation. Nextcloud legt dabei nur das Schema an und
  * überspringt postSchemaChange() der Migrationen. Füllt nur leere Tabellen.
+ * Die Texte werden in der Sprache dessen angelegt, der die App installiert (sonst Server-Standard).
  */
 class InstallDefaults implements IRepairStep {
 	private const LEVELS = [
-		[1, 'Willkommen', 0],
+		[1, 'Welcome', 0],
 		[2, 'Bronze', 50],
-		[3, 'Silber', 100],
+		[3, 'Silver', 100],
 		[4, 'Gold', 200],
-		[5, 'Legende', 500],
+		[5, 'Legend', 500],
 	];
 
 	private const REWARDS = [
-		[50, 'Kaffee'],
-		[100, 'Mittagessen'],
-		[200, '30 Minuten früher Feierabend'],
-		[300, 'halber Urlaubstag'],
-		[500, 'Gutschein'],
+		[50, 'Coffee'],
+		[100, 'Lunch'],
+		[200, 'Leave 30 minutes early'],
+		[300, 'Half day off'],
+		[500, 'Voucher'],
 	];
 
 	private const PRIZES = [
-		['15 Minuten früher Feierabend', 0, 20],
-		['Kaffee', 0, 20],
+		['Leave 15 minutes early', 0, 20],
+		['Coffee', 0, 20],
 		['Snack', 0, 20],
-		['Wunschlied im Büro', 0, 20],
-		['10 Bonuspunkte', 10, 15],
-		['20 Bonuspunkte', 20, 4],
-		['Niete', 0, 1],
+		['Pick a song in the office', 0, 20],
+		['10 bonus points', 10, 15],
+		['20 bonus points', 20, 4],
+		['No luck', 0, 1],
 	];
 
 	private const BADGES = [
-		['Helfer', '10x anderen im Grund "Hilfe" erwähnt', 'reason_count', 10, 'Hilfe'],
-		['Dokumentations-Profi', '50x im Grund "Dokumentation" erwähnt', 'reason_count', 50, 'Dokumentation'],
-		['Gold', '200 Punkte insgesamt erreicht', 'points_total', 200, null],
-		['Legende', '500 Punkte insgesamt erreicht', 'points_total', 500, null],
+		['Helper', '10 times "help" in the reason', 'reason_count', 10, 'help'],
+		['Documentation pro', '50 times "documentation" in the reason', 'reason_count', 50, 'documentation'],
+		['Gold', '200 points in total', 'points_total', 200, null],
+		['Legend', '500 points in total', 'points_total', 500, null],
 	];
 
 	private const CONFIG = [
@@ -54,20 +57,23 @@ class InstallDefaults implements IRepairStep {
 	];
 
 	private IDBConnection $db;
+	private LanguageService $languages;
 
-	public function __construct(IDBConnection $db) {
+	public function __construct(IDBConnection $db, LanguageService $languages) {
 		$this->db = $db;
+		$this->languages = $languages;
 	}
 
 	public function getName(): string {
-		return 'RewardHub: Startdaten anlegen';
+		return 'RewardHub: create default data';
 	}
 
 	public function run(IOutput $output): void {
-		$this->fill('reward_levels', ['level_order', 'level_name', 'min_points'], self::LEVELS);
-		$this->fill('reward_rewards', ['points', 'reward'], self::REWARDS);
-		$this->fill('reward_wheel_prizes', ['prize_name', 'points', 'weight'], self::PRIZES);
-		$this->fill('reward_badges', ['name', 'description', 'condition_type', 'threshold', 'reason_filter'], self::BADGES);
+		$l = $this->languages->getL10N();
+		$this->fill('reward_levels', ['level_order', 'level_name', 'min_points'], $this->translate($l, self::LEVELS, [1]));
+		$this->fill('reward_rewards', ['points', 'reward'], $this->translate($l, self::REWARDS, [1]));
+		$this->fill('reward_wheel_prizes', ['prize_name', 'points', 'weight'], $this->translate($l, self::PRIZES, [0]));
+		$this->fill('reward_badges', ['name', 'description', 'condition_type', 'threshold', 'reason_filter'], $this->translate($l, self::BADGES, [0, 1, 4]));
 
 		foreach (self::CONFIG as $key => $value) {
 			$qb = $this->db->getQueryBuilder();
@@ -81,6 +87,17 @@ class InstallDefaults implements IRepairStep {
 					->executeStatement();
 			}
 		}
+	}
+
+	private function translate(IL10N $l, array $rows, array $columns): array {
+		foreach ($rows as &$row) {
+			foreach ($columns as $column) {
+				if (is_string($row[$column])) {
+					$row[$column] = $l->t($row[$column]);
+				}
+			}
+		}
+		return $rows;
 	}
 
 	private function fill(string $table, array $columns, array $rows): void {

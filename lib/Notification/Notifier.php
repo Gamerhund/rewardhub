@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\RewardHub\Notification;
 
+use OCA\RewardHub\Service\LanguageService;
 use OCP\IURLGenerator;
 use OCP\L10N\IFactory;
 use OCP\Notification\INotification;
@@ -13,10 +14,12 @@ use OCP\Notification\UnknownNotificationException;
 class Notifier implements INotifier {
 	private IFactory $l10nFactory;
 	private IURLGenerator $urlGenerator;
+	private LanguageService $languages;
 
-	public function __construct(IFactory $l10nFactory, IURLGenerator $urlGenerator) {
+	public function __construct(IFactory $l10nFactory, IURLGenerator $urlGenerator, LanguageService $languages) {
 		$this->l10nFactory = $l10nFactory;
 		$this->urlGenerator = $urlGenerator;
+		$this->languages = $languages;
 	}
 
 	public function getID(): string {
@@ -32,13 +35,16 @@ class Notifier implements INotifier {
 			throw new UnknownNotificationException();
 		}
 
-		$l = $this->l10nFactory->get('rewardhub', $languageCode);
+		// Eigene Sprachwahl in RewardHub geht vor, sonst die von Nextcloud übergebene Sprache.
+		$choice = $this->languages->getChoice($notification->getUser());
+		$language = isset($this->languages->getAvailable()[$choice]) ? $choice : $languageCode;
+		$l = $this->l10nFactory->get('rewardhub', $language);
 		$notification->setIcon($this->urlGenerator->imagePath('rewardhub', 'rewardhub.svg'));
 
 		if ($notification->getSubject() === 'badge_earned') {
 			$params = $notification->getSubjectParameters();
 			$notification->setParsedSubject(
-				$l->t('Neues Abzeichen erhalten: %s', [$params['name'] ?? ''])
+				$l->t('New badge earned: %s', [$params['name'] ?? ''])
 			);
 			if (!empty($params['description'])) {
 				$notification->setParsedMessage($params['description']);
@@ -49,7 +55,7 @@ class Notifier implements INotifier {
 		if ($notification->getSubject() === 'reward_redeemed_self') {
 			$params = $notification->getSubjectParameters();
 			$notification->setParsedSubject(
-				$l->t('Du hast "%1$s" eingelöst (-%2$s Punkte)', [$params['reward'] ?? '', $params['points'] ?? 0])
+				$l->t('You redeemed "%1$s" (-%2$s points)', [$params['reward'] ?? '', $params['points'] ?? 0])
 			);
 			return $notification;
 		}
@@ -57,7 +63,7 @@ class Notifier implements INotifier {
 		if ($notification->getSubject() === 'reward_redeemed_admin') {
 			$params = $notification->getSubjectParameters();
 			$notification->setParsedSubject(
-				$l->t('%1$s hat "%2$s" eingelöst (-%3$s Punkte)', [$params['user'] ?? '', $params['reward'] ?? '', $params['points'] ?? 0])
+				$l->t('%1$s redeemed "%2$s" (-%3$s points)', [$params['user'] ?? '', $params['reward'] ?? '', $params['points'] ?? 0])
 			);
 			return $notification;
 		}

@@ -2,6 +2,18 @@
 
 Alle nennenswerten Änderungen an RewardHub stehen hier. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.10.0] - 2026-12-19
+
+### Hinzugefügt
+- Englisch: die ganze App ist zweisprachig, Texte liegen in `l10n/` statt im Code (Englisch im Code, Deutsch in `l10n/de.json`)
+- Sprachwahl beim ersten Öffnen (Automatisch wie Nextcloud, Deutsch, Englisch, jede weitere Sprache mit Datei in `l10n/`), änderbar in den persönlichen Einstellungen
+- Benachrichtigungen, Fehlermeldungen und Verlauf in der gewählten Sprache; Startdaten bei Neuinstallation in der Sprache des Installierenden
+- Laufzeittest in Nextcloud 33, 34 und 35 mit SQLite, MariaDB und PostgreSQL; PR-Kommentare mit Testergebnis und Labels; README-Abgleich per PR
+- Sprachtest (`tests/l10n.test.js`): jeder Text übersetzt, keine Leichen, Platzhalter stimmen
+
+### Behoben
+- PostgreSQL: Punkte, Einlösen, Glücksrad und Bonus funktionierten nicht (Spalte `user` im SQL nicht maskiert)
+
 ## [1.9.0] - 2026-12-19
 
 ### Hinzugefügt

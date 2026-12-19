@@ -8,6 +8,7 @@ use OCP\DB\Exception as DbException;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 use OCP\IGroupManager;
+use OCP\IL10N;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use OCP\Notification\IManager;
@@ -28,12 +29,68 @@ class RewardService {
 	private IUserManager $userManager;
 	private IManager $notificationManager;
 
-	public function __construct(IDBConnection $db, IUserSession $userSession, IGroupManager $groupManager, IUserManager $userManager, IManager $notificationManager) {
+	private LanguageService $languages;
+	private ?IL10N $l10n = null;
+
+	public function __construct(IDBConnection $db, IUserSession $userSession, IGroupManager $groupManager, IUserManager $userManager, IManager $notificationManager, LanguageService $languages) {
 		$this->db = $db;
 		$this->userSession = $userSession;
 		$this->groupManager = $groupManager;
 		$this->userManager = $userManager;
 		$this->notificationManager = $notificationManager;
+		$this->languages = $languages;
+	}
+
+	/** Übersetzungen in der Sprache des angemeldeten Benutzers. */
+	private function l(): IL10N {
+		return $this->l10n ??= $this->languages->getL10N();
+	}
+
+	public function seasonLabel(string $season): string {
+		$labels = [
+			'spring' => $this->l()->t('Spring'),
+			'summer' => $this->l()->t('Summer'),
+			'autumn' => $this->l()->t('Autumn'),
+			'winter' => $this->l()->t('Winter'),
+			'easter' => $this->l()->t('Easter'),
+			'halloween' => $this->l()->t('Halloween'),
+			'christmas' => $this->l()->t('Christmas'),
+			'silvester' => $this->l()->t('New Year\'s Eve'),
+			'newyear' => $this->l()->t('New Year'),
+			'bonus' => $this->l()->t('Bonus'),
+		];
+		return $labels[$season] ?? $season;
+	}
+
+	/**
+	 * Systemgründe werden auf Deutsch gespeichert (die Abklingzeit sucht z. B. nach "Glücksrad"),
+	 * angezeigt werden sie in der Sprache des Benutzers.
+	 */
+	public function describeReason(string $reason): string {
+		$prefixes = [
+			'Belohnung eingelöst: ' => fn (string $value) => $this->l()->t('Reward redeemed: %s', [$value]),
+			'Glücksrad gewonnen: ' => fn (string $value) => $this->l()->t('Lucky wheel win: %s', [$value]),
+			'Glücksrad gedreht: ' => fn (string $value) => $this->l()->t('Lucky wheel spin: %s', [$value]),
+			'Schulung abgeschlossen: ' => fn (string $value) => $this->l()->t('Training completed: %s', [$value]),
+			'Bonus: ' => fn (string $value) => $this->l()->t('Bonus: %s', [$value]),
+		];
+		foreach ($prefixes as $prefix => $describe) {
+			if (str_starts_with($reason, $prefix)) {
+				return $describe(substr($reason, strlen($prefix)));
+			}
+		}
+		return $reason;
+	}
+
+	public function describeComment(string $comment): string {
+		if (preg_match('/^Tag (\d+)$/', $comment, $m) === 1) {
+			return $this->l()->t('Day %s', [$m[1]]);
+		}
+		if (preg_match('/^Teilnahme Platz #(\d+)$/', $comment, $m) === 1) {
+			return $this->l()->t('Participation, place #%s', [$m[1]]);
+		}
+		$season = array_search($comment, self::SEASON_LABELS, true);
+		return $season !== false ? $this->seasonLabel($season) : $comment;
 	}
 
 	public function getDb(): IDBConnection {
@@ -128,7 +185,7 @@ class RewardService {
 		$query->closeCursor();
 
 		if (empty($levels)) {
-			return ['name' => 'Kein Rang konfiguriert', 'order' => 0, 'next_level' => null];
+			return ['name' => $this->l()->t('No rank configured'), 'order' => 0, 'next_level' => null];
 		}
 
 		$currentLevel = $levels[0];
@@ -301,9 +358,11 @@ class RewardService {
 			$activities[] = [
 				'points' => (int)$row['points'],
 				'reason' => $row['reason'],
+				'reason_label' => $this->describeReason((string)$row['reason']),
 				'admin' => $row['admin'],
 				'date' => $row['date'],
-				'comment' => $row['comment'] ?? null
+				'comment' => $row['comment'] ?? null,
+				'comment_label' => $this->describeComment((string)($row['comment'] ?? '')),
 			];
 		}
 		$query->closeCursor();
@@ -424,7 +483,7 @@ class RewardService {
 	public function redeemReward(string $userId, int $rewardId): array {
 		return $this->withLock('redeem:' . $userId, function () use ($userId, $rewardId) {
 			return $this->redeemRewardLocked($userId, $rewardId);
-		}, 'Es läuft bereits eine Einlösung. Bitte kurz warten.');
+		}, $this->l()->t('A redemption is already in progress. Please wait a moment.'));
 	}
 
 	private function redeemRewardLocked(string $userId, int $rewardId): array {
@@ -434,17 +493,17 @@ class RewardService {
 		$query->closeCursor();
 
 		if (!$reward) {
-			return ['success' => false, 'error' => 'Belohnung nicht gefunden'];
+			return ['success' => false, 'error' => $this->l()->t('Reward not found')];
 		}
 
 		$pointsNeeded = (int)$reward['points'];
 		if ($pointsNeeded < 1) {
-			return ['success' => false, 'error' => 'Belohnung ist ungültig konfiguriert'];
+			return ['success' => false, 'error' => $this->l()->t('This reward is not configured correctly')];
 		}
 		$currentPoints = $this->getUserPoints($userId);
 
 		if ($currentPoints < $pointsNeeded) {
-			return ['success' => false, 'error' => 'Nicht genug Punkte'];
+			return ['success' => false, 'error' => $this->l()->t('Not enough points')];
 		}
 
 		$this->awardPoints($userId, -$pointsNeeded, 'Belohnung eingelöst: ' . $reward['reward'], 'System');
@@ -571,11 +630,11 @@ class RewardService {
 
 	public function spinWheel(string $userId, ?string $token = null): array {
 		if ($token === null || $token === '' || strlen($token) > 64) {
-			return ['success' => false, 'error' => 'Dreh-Token fehlt. Bitte Seite neu laden.'];
+			return ['success' => false, 'error' => $this->l()->t('Spin token missing. Please reload the page.')];
 		}
 		return $this->withLock('wheel:' . $userId, function () use ($userId, $token) {
 			return $this->spinWheelLocked($userId, $token);
-		}, 'Das Glücksrad dreht sich bereits.');
+		}, $this->l()->t('The lucky wheel is already spinning.'));
 	}
 
 	private function spinWheelLocked(string $userId, string $token): array {
@@ -585,7 +644,7 @@ class RewardService {
 		if ($this->getConfig('wheel_enabled', '1') !== '1') {
 			return [
 				'success' => false,
-				'error' => 'Glücksrad ist deaktiviert'
+				'error' => $this->l()->t('The lucky wheel is disabled')
 			];
 		}
 
@@ -593,7 +652,7 @@ class RewardService {
 		if ($currentPoints < $minPoints) {
 			return [
 				'success' => false,
-				'error' => 'Du brauchst mindestens ' . $minPoints . ' Punkte um das Glücksrad zu drehen'
+				'error' => $this->l()->t('You need at least %s points to spin the lucky wheel', [$minPoints])
 			];
 		}
 
@@ -605,7 +664,7 @@ class RewardService {
 		if ($consumedRows !== 1) {
 			return [
 				'success' => false,
-				'error' => 'Ungültiger oder bereits genutzter Dreh-Token. Bitte Seite neu laden.'
+				'error' => $this->l()->t('Invalid or already used spin token. Please reload the page.')
 			];
 		}
 
@@ -629,7 +688,7 @@ class RewardService {
 
 				return [
 					'success' => false,
-					'error' => 'Du kannst das Glücksrad erst in ' . $hours . 'h ' . $minutes . 'min wieder drehen',
+					'error' => $this->l()->t('You can spin the lucky wheel again in %1$s h %2$s min', [$hours, $minutes]),
 					'cooldown_remaining' => $remainingTime
 				];
 			}
@@ -639,7 +698,7 @@ class RewardService {
 		if (empty($prizes)) {
 			return [
 				'success' => false,
-				'error' => 'Keine Preise konfiguriert'
+				'error' => $this->l()->t('No prizes configured')
 			];
 		}
 
@@ -861,7 +920,7 @@ class RewardService {
 	public function joinTraining(int $trainingId, string $userId): array {
 		return $this->withLock('training:' . $trainingId, function () use ($trainingId, $userId) {
 			return $this->joinTrainingLocked($trainingId, $userId);
-		}, 'Die Schulung wird gerade bearbeitet. Bitte erneut versuchen.');
+		}, $this->l()->t('The training is being processed right now. Please try again.'));
 	}
 
 	private function joinTrainingLocked(int $trainingId, string $userId): array {
@@ -871,11 +930,11 @@ class RewardService {
 		$query->closeCursor();
 
 		if (!$training) {
-			return ['success' => false, 'error' => 'Schulung nicht gefunden'];
+			return ['success' => false, 'error' => $this->l()->t('Training not found')];
 		}
 
 		if ($training['status'] !== 'open') {
-			return ['success' => false, 'error' => 'Schulung ist nicht mehr offen'];
+			return ['success' => false, 'error' => $this->l()->t('The training is no longer open')];
 		}
 
 		$query = $this->db->prepare('SELECT COUNT(*) as count FROM *PREFIX*reward_training_participants WHERE training_id = ? AND `user` = ?');
@@ -884,7 +943,7 @@ class RewardService {
 		$query->closeCursor();
 
 		if ($already && (int)$already['count'] > 0) {
-			return ['success' => false, 'error' => 'Bereits für diese Schulung angemeldet'];
+			return ['success' => false, 'error' => $this->l()->t('Already registered for this training')];
 		}
 
 		$query = $this->db->prepare('SELECT COUNT(*) as count FROM *PREFIX*reward_training_participants WHERE training_id = ?');
@@ -893,7 +952,7 @@ class RewardService {
 		$query->closeCursor();
 
 		if ($currCount >= (int)$training['max_participants']) {
-			return ['success' => false, 'error' => 'Maximale Teilnehmerzahl erreicht'];
+			return ['success' => false, 'error' => $this->l()->t('Maximum number of participants reached')];
 		}
 
 		$date = date('Y-m-d H:i:s');
@@ -901,13 +960,13 @@ class RewardService {
 		$query->execute([$trainingId, $userId, $date]);
 		$query->closeCursor();
 
-		return ['success' => true, 'message' => 'Erfolgreich angemeldet'];
+		return ['success' => true, 'message' => $this->l()->t('Registered successfully')];
 	}
 
 	public function completeTraining(int $trainingId, string $adminId): array {
 		return $this->withLock('training:' . $trainingId, function () use ($trainingId, $adminId) {
 			return $this->completeTrainingLocked($trainingId, $adminId);
-		}, 'Die Schulung wird gerade bearbeitet. Bitte erneut versuchen.');
+		}, $this->l()->t('The training is being processed right now. Please try again.'));
 	}
 
 	private function completeTrainingLocked(int $trainingId, string $adminId): array {
@@ -917,11 +976,11 @@ class RewardService {
 		$query->closeCursor();
 
 		if (!$training) {
-			return ['success' => false, 'error' => 'Schulung nicht gefunden'];
+			return ['success' => false, 'error' => $this->l()->t('Training not found')];
 		}
 
 		if ($training['status'] === 'completed') {
-			return ['success' => false, 'error' => 'Schulung wurde bereits abgeschlossen'];
+			return ['success' => false, 'error' => $this->l()->t('The training has already been completed')];
 		}
 
 		$query = $this->db->prepare('SELECT * FROM *PREFIX*reward_training_participants WHERE training_id = ? ORDER BY registered_at ASC');
@@ -939,7 +998,7 @@ class RewardService {
 			$query = $this->db->prepare('UPDATE *PREFIX*reward_trainings SET status = ? WHERE id = ?');
 			$query->execute(['completed', $trainingId]);
 			$query->closeCursor();
-			return ['success' => true, 'message' => 'Schulung abgeschlossen (keine Teilnehmer)'];
+			return ['success' => true, 'message' => $this->l()->t('Training completed (no participants)')];
 		}
 
 		$distribution = $training['distribution'];
@@ -983,7 +1042,7 @@ class RewardService {
 		$query->execute(['completed', $trainingId]);
 		$query->closeCursor();
 
-		return ['success' => true, 'message' => 'Punkte erfolgreich an die Teilnehmer vergeben!'];
+		return ['success' => true, 'message' => $this->l()->t('Points awarded to the participants!')];
 	}
 
 	public function deleteTraining(int $trainingId): void {
@@ -1010,7 +1069,7 @@ class RewardService {
 			$events[] = [
 				'id' => (int)$row['id'],
 				'season' => $season,
-				'season_label' => self::SEASON_LABELS[$season] ?? $season,
+				'season_label' => $this->seasonLabel($season),
 				'door_number' => $doorNumber,
 				'title' => $row['title'],
 				'description' => $row['description'] ?? '',
@@ -1039,7 +1098,7 @@ class RewardService {
 			$events[] = [
 				'id' => (int)$row['id'],
 				'season' => $row['season'],
-				'season_label' => self::SEASON_LABELS[$row['season']] ?? $row['season'],
+				'season_label' => $this->seasonLabel($row['season']),
 				'door_number' => (int)$row['door_number'],
 				'title' => $row['title'],
 				'description' => $row['description'] ?? '',
@@ -1065,7 +1124,7 @@ class RewardService {
 				'id' => (int)$row['id'],
 				'user' => $user ? $user->getDisplayName() : $row['user'],
 				'season' => $season,
-				'season_label' => self::SEASON_LABELS[$season] ?? $season,
+				'season_label' => $this->seasonLabel($season),
 				'door_number' => (int)$row['door_number'],
 				'title' => $row['title'],
 				'points' => (int)$row['points'],
@@ -1081,22 +1140,22 @@ class RewardService {
 		$title = trim($title);
 		$description = trim($description);
 		if ($season !== self::BONUS_SEASON && !in_array($season, self::SEASONAL_THEMES, true)) {
-			return ['success' => false, 'error' => 'Unbekannte Saison'];
+			return ['success' => false, 'error' => $this->l()->t('Unknown period')];
 		}
 		if ($title === '' || mb_strlen($title, 'UTF-8') > 128 || mb_strlen($description, 'UTF-8') > 2000) {
-			return ['success' => false, 'error' => 'Titel fehlt oder Titel/Beschreibung ist zu lang'];
+			return ['success' => false, 'error' => $this->l()->t('Title missing or title/description too long')];
 		}
 		if ($points < 1 || $points > 100000 || $doorNumber < 0) {
-			return ['success' => false, 'error' => 'Ungültige Punkte oder ungültiger Tag'];
+			return ['success' => false, 'error' => $this->l()->t('Invalid points or invalid day')];
 		}
 
 		$doorCount = self::CALENDAR_DOORS[$season] ?? 0;
 		if ($doorCount === 0 && $doorNumber !== 0) {
-			return ['success' => false, 'error' => 'Für diesen Zeitraum kann kein Tag gewählt werden'];
+			return ['success' => false, 'error' => $this->l()->t('A day cannot be chosen for this period')];
 		}
 		if ($doorCount > 0) {
 			if ($doorNumber > $doorCount) {
-				return ['success' => false, 'error' => 'Der Tag liegt außerhalb des Zeitraums'];
+				return ['success' => false, 'error' => $this->l()->t('The day is outside the period')];
 			}
 			$occupiedQuery = $this->db->prepare('SELECT door_number FROM *PREFIX*reward_seasonal_events WHERE season = ? AND door_number > 0 AND enabled = 1');
 			$occupiedResult = $occupiedQuery->execute([$season]);
@@ -1108,11 +1167,11 @@ class RewardService {
 			if ($doorNumber === 0) {
 				$available = array_values(array_diff(range(1, $doorCount), $occupied));
 				if ($available === []) {
-					return ['success' => false, 'error' => 'Alle Tage dieses Zeitraums sind bereits belegt'];
+					return ['success' => false, 'error' => $this->l()->t('All days in this period are already taken')];
 				}
 				$doorNumber = $available[random_int(0, count($available) - 1)];
 			} elseif (in_array($doorNumber, $occupied, true)) {
-				return ['success' => false, 'error' => 'Dieser Tag ist bereits belegt'];
+				return ['success' => false, 'error' => $this->l()->t('This day is already taken')];
 			}
 		}
 
@@ -1131,13 +1190,13 @@ class RewardService {
 		$event = $result->fetch();
 		$query->closeCursor();
 		if (!$event) {
-			return ['success' => false, 'error' => 'Bonus-Aufgabe nicht gefunden'];
+			return ['success' => false, 'error' => $this->l()->t('Bonus task not found')];
 		}
 
 		$window = $this->getSeasonalWindow((string)$event['season'], (int)$event['door_number']);
 		$today = (new \DateTimeImmutable('today'))->format('Y-m-d');
 		if (!$window || $today < $window['opens_on'] || $today > $window['closes_on']) {
-			return ['success' => false, 'error' => 'Diese Bonus-Aufgabe ist derzeit nicht freigeschaltet'];
+			return ['success' => false, 'error' => $this->l()->t('This bonus task is not open right now')];
 		}
 
 		$existingQuery = $this->db->prepare('SELECT id, status FROM *PREFIX*reward_seasonal_claims WHERE event_id = ? AND `user` = ?');
@@ -1145,7 +1204,7 @@ class RewardService {
 		$existing = $existingResult->fetch();
 		$existingQuery->closeCursor();
 		if ($existing && $existing['status'] !== 'rejected') {
-			return ['success' => false, 'error' => $existing['status'] === 'approved' ? 'Punkte wurden bereits gutgeschrieben' : 'Einreichung wartet bereits auf Prüfung'];
+			return ['success' => false, 'error' => $existing['status'] === 'approved' ? $this->l()->t('Points have already been credited') : $this->l()->t('Your submission is already waiting for review')];
 		}
 
 		$claimedAt = date('Y-m-d H:i:s');
@@ -1159,12 +1218,12 @@ class RewardService {
 				$insert->execute([$eventId, $userId, 'pending', $claimedAt]);
 			} catch (\Throwable $e) {
 				$insert->closeCursor();
-				return ['success' => false, 'error' => 'Einreichung ist bereits vorhanden'];
+				return ['success' => false, 'error' => $this->l()->t('Already submitted')];
 			}
 			$insert->closeCursor();
 		}
 
-		return ['success' => true, 'message' => 'Erledigt gemeldet. Die Punkte werden nach Prüfung gutgeschrieben.'];
+		return ['success' => true, 'message' => $this->l()->t('Reported as done. The points will be credited after review.')];
 	}
 
 	public function reviewSeasonalClaim(int $claimId, bool $approve, string $adminId): array {
@@ -1176,7 +1235,7 @@ class RewardService {
 			$query->closeCursor();
 			if (!$claim || $claim['status'] !== 'pending') {
 				$this->db->rollBack();
-				return ['success' => false, 'error' => 'Einreichung ist nicht mehr offen'];
+				return ['success' => false, 'error' => $this->l()->t('This submission is no longer open')];
 			}
 
 			$status = $approve ? 'approved' : 'rejected';
@@ -1186,7 +1245,7 @@ class RewardService {
 			$update->closeCursor();
 			if ($affectedRows !== 1) {
 				$this->db->rollBack();
-				return ['success' => false, 'error' => 'Einreichung wurde bereits geprüft'];
+				return ['success' => false, 'error' => $this->l()->t('This submission has already been reviewed')];
 			}
 
 			if ($approve) {
@@ -1197,7 +1256,7 @@ class RewardService {
 			}
 
 			$this->db->commit();
-			return ['success' => true, 'message' => $approve ? 'Punkte wurden gutgeschrieben.' : 'Einreichung wurde abgelehnt.'];
+			return ['success' => true, 'message' => $approve ? $this->l()->t('Points credited.') : $this->l()->t('Submission rejected.')];
 		} catch (\Throwable $e) {
 			$this->db->rollBack();
 			throw $e;
@@ -1214,13 +1273,13 @@ class RewardService {
 			$query = $this->db->prepare('UPDATE *PREFIX*reward_seasonal_events SET enabled = 0 WHERE id = ?');
 			$query->execute([$eventId]);
 			$query->closeCursor();
-			return ['success' => true, 'message' => 'Aktion wurde archiviert, damit Einreichungen erhalten bleiben.'];
+			return ['success' => true, 'message' => $this->l()->t('Task archived so that its submissions are kept.')];
 		}
 
 		$query = $this->db->prepare('DELETE FROM *PREFIX*reward_seasonal_events WHERE id = ?');
 		$query->execute([$eventId]);
 		$query->closeCursor();
-		return ['success' => true, 'message' => 'Aktion wurde gelöscht.'];
+		return ['success' => true, 'message' => $this->l()->t('Task deleted.')];
 	}
 
 	private function getSeasonalWindow(string $season, int $doorNumber = 0): ?array {

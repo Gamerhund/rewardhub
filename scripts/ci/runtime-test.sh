@@ -170,6 +170,17 @@ for ep in /points /activities /leaderboard /rewards /wheel/status /summary /desi
 	as_user GET "$ep"; expect "Mitarbeiter GET $ep" "$STATUS" 200
 done
 as_user GET /;        expect "Mitarbeiter öffnet Hauptseite" "$STATUS" 200
+NC_ROOT="http://127.0.0.1:${PORT}/index.php"
+page_status() { curl -s -o /dev/null -w '%{http_code}' -u "$1:$2" "$NC_ROOT$3"; }
+expect "Mitarbeiter öffnet persönliche Einstellungen" "$(page_status mitarbeiter "$USER_PW" /settings/user/rewardhub)" 200
+expect "Mitarbeiter öffnet Widget-Seite" "$(page_status mitarbeiter "$USER_PW" /apps/rewardhub/widget)" 200
+expect "Admin öffnet Verwaltung" "$(page_status admin "$ADMIN_PW" /settings/admin/rewardhub)" 200
+for lang in de en; do
+	docker exec -u www-data "$NC" php occ user:setting admin rewardhub language "$lang" >/dev/null
+	expect "Admin-Verwaltung auf $lang" "$(page_status admin "$ADMIN_PW" /settings/admin/rewardhub)" 200
+	expect "Hauptseite auf $lang" "$(page_status admin "$ADMIN_PW" /apps/rewardhub/)" 200
+done
+docker exec -u www-data "$NC" php occ user:setting --delete admin rewardhub language >/dev/null
 
 echo "== Rechte"
 as_user GET /admin/config;  expect "Mitarbeiter: /admin/config gesperrt" "$STATUS" 403
@@ -188,6 +199,24 @@ as_admin POST /admin/award '{"userId":"gibtsnicht","points":10,"reason":"x"}'
 expect "Unbekannter Benutzer wird abgelehnt" "$STATUS" 400
 as_user POST /redeem '{"rewardId":999999}'
 expect "Unbekannte Belohnung wird abgelehnt" "$STATUS" 400
+
+echo "== Sprache"
+as_user GET /language
+expect "Sprache noch nicht gewählt" "$(echo "$BODY" | jq -r '.choice')" ""
+expect "Deutsch und Englisch verfügbar" "$(echo "$BODY" | jq -r '.available | has("de") and has("en")')" true
+STATUS=$(curl -s -o "$WORK/page" -w '%{http_code}' -u "mitarbeiter:$USER_PW" "$BASE/")
+expect "Hauptseite liefert Übersetzungen mit" "$(grep -c 'initial-state-rewardhub-l10n' "$WORK/page")" 1
+as_user POST /language '{"language":"de"}'
+expect "Deutsch wählen" "$STATUS" 200
+as_user POST /redeem '{"rewardId":999999}'
+expect "Fehlermeldung auf Deutsch" "$(echo "$BODY" | jq -r '.error')" "Belohnung nicht gefunden"
+as_user POST /language '{"language":"en"}'
+as_user POST /redeem '{"rewardId":999999}'
+expect "Fehlermeldung auf Englisch" "$(echo "$BODY" | jq -r '.error')" "Reward not found"
+as_user POST /language '{"language":"xx"}'
+expect "Unbekannte Sprache wird abgelehnt" "$STATUS" 400
+as_user POST /language '{"language":"auto"}'
+expect "Automatisch (wie Nextcloud) wählen" "$STATUS" 200
 
 echo "== Punkte, Glücksrad, Einlösen"
 as_admin POST /admin/award '{"userId":"mitarbeiter","points":300,"reason":"Laufzeittest"}'
@@ -212,6 +241,12 @@ before=$(points_of mitarbeiter)
 as_user POST /redeem "{\"rewardId\":$reward_id}"
 expect "Belohnung einlösen" "$STATUS" 200
 expect "Einlösen zieht Punkte ab" "$(points_of mitarbeiter)" "$((before - reward_cost))"
+as_user POST /language '{"language":"de"}'
+as_user GET /activities
+expect "Verlauf auf Deutsch" "$(echo "$BODY" | jq '[.activities[].reason_label | select(startswith("Belohnung eingelöst: "))] | length > 0')" true
+as_user POST /language '{"language":"en"}'
+as_user GET /activities
+expect "Verlauf auf Englisch" "$(echo "$BODY" | jq '[.activities[].reason_label | select(startswith("Reward redeemed: "))] | length > 0')" true
 
 echo "== Gleichzeitiges Einlösen"
 # Genug Punkte für genau eine Einlösung, dann fünf Anfragen gleichzeitig.

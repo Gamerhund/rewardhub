@@ -4,34 +4,52 @@ declare(strict_types=1);
 
 namespace OCA\RewardHub\Controller;
 
+use OCA\RewardHub\Service\LanguageService;
 use OCA\RewardHub\Service\RewardService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\DataResponse;
 use OCP\AppFramework\Http\TemplateResponse;
+use OCP\AppFramework\Services\IInitialState;
+use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUserSession;
 
 class RewardsController extends Controller {
 	private RewardService $rewardService;
 	private IUserSession $userSession;
+	private LanguageService $languages;
+	private IInitialState $initialState;
 
 	public function __construct(
 		IRequest $request,
 		RewardService $rewardService,
-		IUserSession $userSession
+		IUserSession $userSession,
+		LanguageService $languages,
+		IInitialState $initialState
 	) {
 		parent::__construct('rewardhub', $request);
 		$this->rewardService = $rewardService;
 		$this->userSession = $userSession;
+		$this->languages = $languages;
+		$this->initialState = $initialState;
+	}
+
+	private function l(): IL10N {
+		return $this->languages->getL10N();
+	}
+
+	private function page(string $template): TemplateResponse {
+		$this->initialState->provideInitialState('l10n', $this->languages->getClientState());
+		return new TemplateResponse($this->appName, $template, ['l10n' => $this->l()]);
 	}
 
 	#[NoAdminRequired]
 	public function getUserPoints(): DataResponse {
 		$user = $this->userSession->getUser();
 		if (!$user) {
-			return new DataResponse(['error' => 'Nicht eingeloggt'], 401);
+			return new DataResponse(['error' => $this->l()->t('Not logged in')], 401);
 		}
 
 		$userId = $user->getUID();
@@ -52,7 +70,7 @@ class RewardsController extends Controller {
 	public function getUserActivities(): DataResponse {
 		$user = $this->userSession->getUser();
 		if (!$user) {
-			return new DataResponse(['error' => 'Nicht eingeloggt'], 401);
+			return new DataResponse(['error' => $this->l()->t('Not logged in')], 401);
 		}
 
 		$activities = $this->rewardService->getUserActivities($user->getUID());
@@ -62,11 +80,11 @@ class RewardsController extends Controller {
 	public function awardPoints(string $userId, int $points, string $reason, ?string $comment = null): DataResponse {
 		$user = $this->userSession->getUser();
 		if (!$user) {
-			return new DataResponse(['error' => 'Nicht eingeloggt'], 401);
+			return new DataResponse(['error' => $this->l()->t('Not logged in')], 401);
 		}
 
 		if (!$this->rewardService->isAdmin($user->getUID())) {
-			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+			return new DataResponse(['error' => $this->l()->t('Permission denied')], 403);
 		}
 
 		$error = $this->validateAward($userId, $points, $reason, $comment);
@@ -80,11 +98,11 @@ class RewardsController extends Controller {
 	public function deductPoints(string $userId, int $points, string $reason, ?string $comment = null): DataResponse {
 		$user = $this->userSession->getUser();
 		if (!$user) {
-			return new DataResponse(['error' => 'Nicht eingeloggt'], 401);
+			return new DataResponse(['error' => $this->l()->t('Not logged in')], 401);
 		}
 
 		if (!$this->rewardService->isAdmin($user->getUID())) {
-			return new DataResponse(['error' => 'Keine Berechtigung'], 403);
+			return new DataResponse(['error' => $this->l()->t('Permission denied')], 403);
 		}
 
 		$error = $this->validateAward($userId, $points, $reason, $comment);
@@ -101,17 +119,17 @@ class RewardsController extends Controller {
 
 	private function validateAward(string $userId, int $points, string $reason, ?string $comment): ?string {
 		if (!$this->rewardService->userExists($userId)) {
-			return 'Benutzer nicht gefunden';
+			return $this->l()->t('User not found');
 		}
 		if ($points < 1 || $points > 1000000) {
-			return 'Punkte müssen zwischen 1 und 1.000.000 liegen';
+			return $this->l()->t('Points must be between 1 and 1,000,000');
 		}
 		$reason = trim($reason);
 		if ($reason === '' || mb_strlen($reason, 'UTF-8') > 255) {
-			return 'Grund fehlt oder ist länger als 255 Zeichen';
+			return $this->l()->t('Reason missing or longer than 255 characters');
 		}
 		if ($comment !== null && mb_strlen($comment, 'UTF-8') > 2000) {
-			return 'Kommentar ist länger als 2000 Zeichen';
+			return $this->l()->t('Comment is longer than 2000 characters');
 		}
 		return null;
 	}
@@ -135,7 +153,7 @@ class RewardsController extends Controller {
 	public function redeemReward(int $rewardId): DataResponse {
 		$user = $this->userSession->getUser();
 		if (!$user) {
-			return new DataResponse(['error' => 'Nicht eingeloggt'], 401);
+			return new DataResponse(['error' => $this->l()->t('Not logged in')], 401);
 		}
 
 		$result = $this->rewardService->redeemReward($user->getUID(), $rewardId);
@@ -150,7 +168,7 @@ class RewardsController extends Controller {
 	public function getWheelStatus(): DataResponse {
 		$user = $this->userSession->getUser();
 		if (!$user) {
-			return new DataResponse(['error' => 'Nicht eingeloggt'], 401);
+			return new DataResponse(['error' => $this->l()->t('Not logged in')], 401);
 		}
 
 		$status = $this->rewardService->getWheelStatus($user->getUID());
@@ -161,7 +179,7 @@ class RewardsController extends Controller {
 	public function spinWheel(?string $token = null): DataResponse {
 		$user = $this->userSession->getUser();
 		if (!$user) {
-			return new DataResponse(['error' => 'Nicht eingeloggt'], 401);
+			return new DataResponse(['error' => $this->l()->t('Not logged in')], 401);
 		}
 
 		$result = $this->rewardService->spinWheel($user->getUID(), $token);
@@ -172,7 +190,7 @@ class RewardsController extends Controller {
 	public function getUserSummary(): DataResponse {
 		$user = $this->userSession->getUser();
 		if (!$user) {
-			return new DataResponse(['error' => 'Nicht eingeloggt'], 401);
+			return new DataResponse(['error' => $this->l()->t('Not logged in')], 401);
 		}
 
 		$summary = $this->rewardService->getPersonalSummary($user->getUID());
@@ -191,7 +209,7 @@ class RewardsController extends Controller {
 	public function getSeasonalEvents(): DataResponse {
 		$user = $this->userSession->getUser();
 		if (!$user) {
-			return new DataResponse(['error' => 'Nicht eingeloggt'], 401);
+			return new DataResponse(['error' => $this->l()->t('Not logged in')], 401);
 		}
 		if (!$this->bonusEnabled()) {
 			return new DataResponse(['enabled' => false, 'events' => []]);
@@ -203,10 +221,10 @@ class RewardsController extends Controller {
 	public function claimSeasonalEvent(int $eventId): DataResponse {
 		$user = $this->userSession->getUser();
 		if (!$user) {
-			return new DataResponse(['error' => 'Nicht eingeloggt'], 401);
+			return new DataResponse(['error' => $this->l()->t('Not logged in')], 401);
 		}
 		if (!$this->bonusEnabled()) {
-			return new DataResponse(['success' => false, 'error' => 'Bonus ist derzeit ausgeschaltet'], 400);
+			return new DataResponse(['success' => false, 'error' => $this->l()->t('Bonus is currently turned off')], 400);
 		}
 		$result = $this->rewardService->claimSeasonalEvent($eventId, $user->getUID());
 		return new DataResponse($result, $result['success'] ? 200 : 400);
@@ -222,7 +240,7 @@ class RewardsController extends Controller {
 	public function joinTraining(int $trainingId): DataResponse {
 		$user = $this->userSession->getUser();
 		if (!$user) {
-			return new DataResponse(['error' => 'Nicht eingeloggt'], 401);
+			return new DataResponse(['error' => $this->l()->t('Not logged in')], 401);
 		}
 
 		$result = $this->rewardService->joinTraining($trainingId, $user->getUID());
@@ -235,17 +253,36 @@ class RewardsController extends Controller {
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	public function index(): TemplateResponse {
-		return new TemplateResponse($this->appName, 'index');
+		return $this->page('index');
 	}
 
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	public function widget(): TemplateResponse {
-		return new TemplateResponse($this->appName, 'widget');
+		return $this->page('widget');
 	}
 
 	#[NoCSRFRequired]
 	public function admin(): TemplateResponse {
-		return new TemplateResponse($this->appName, 'admin');
+		return $this->page('admin');
+	}
+
+	#[NoAdminRequired]
+	public function getLanguage(): DataResponse {
+		$state = $this->languages->getClientState();
+		unset($state['translations']);
+		return new DataResponse($state);
+	}
+
+	#[NoAdminRequired]
+	public function setLanguage(string $language): DataResponse {
+		$user = $this->userSession->getUser();
+		if (!$user) {
+			return new DataResponse(['error' => $this->l()->t('Not logged in')], 401);
+		}
+		if (!$this->languages->setChoice($user->getUID(), $language)) {
+			return new DataResponse(['error' => $this->l()->t('Unknown language')], 400);
+		}
+		return new DataResponse(['success' => true, 'language' => $this->languages->resolve($user->getUID())]);
 	}
 }

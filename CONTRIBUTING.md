@@ -26,6 +26,25 @@ Keine harte Regel, aber bitte halbwegs danach:
 | `test/<kurz>` | was an `tests/` |
 | `chore/<kurz>` | CI/Tooling |
 
+## Übersetzungen
+
+Texte stehen im Code auf Englisch und werden über `l10n/<sprache>.json` übersetzt – im Format von Nextcloud:
+
+```json
+{
+	"translations": {
+		"Lucky wheel": "Glücksrad",
+		"_%n point_::_%n points_": ["%n Punkt", "%n Punkte"]
+	},
+	"pluralForm": "nplurals=2; plural=(n != 1);"
+}
+```
+
+- **Neue Sprache:** `l10n/de.json` kopieren, z. B. nach `l10n/fr.json`, und die rechten Seiten übersetzen. Sie taucht danach automatisch in der Sprachwahl auf.
+- **Text ändern:** nur die rechte Seite anfassen. Die linke Seite ist der Schlüssel aus dem Code.
+- **Neuer Text im Code:** PHP `$l->t('…')`, JavaScript `rhT('…')` bzw. `rhN('%n …', '%n …', anzahl)`, Platzhalter `%s` (PHP) und `{name}` (JS). Danach den Eintrag in jeder Sprachdatei ergänzen.
+- `node --test tests/l10n.test.js` meldet fehlende oder überflüssige Einträge und vertauschte Platzhalter.
+
 ## Was bei jedem PR automatisch läuft
 
 - **CI** – PHP-Syntax (8.2–8.5), JS-Syntax, alle Tests, `info.xml` gegen das App-Store-Schema, Release-Paket. Das Ergebnis je Bereich kommt als Kommentar in den PR, dazu die Labels `risk: high/medium/low` und `type: feature/update/docs/chore`

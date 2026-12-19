@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace OCA\RewardHub\Settings;
 
-use OCP\IL10N;
-use OCP\IURLGenerator;
+use OCA\RewardHub\Service\LanguageService;
 use OCP\AppFramework\Http\TemplateResponse;
+use OCP\AppFramework\Services\IInitialState;
 use OCP\Settings\ISettings;
 
 class Personal implements ISettings {
-	private IL10N $l;
-	private IURLGenerator $urlGenerator;
+	private LanguageService $languages;
+	private IInitialState $initialState;
 
-	public function __construct(IL10N $l, IURLGenerator $urlGenerator) {
-		$this->l = $l;
-		$this->urlGenerator = $urlGenerator;
+	public function __construct(LanguageService $languages, IInitialState $initialState) {
+		$this->languages = $languages;
+		$this->initialState = $initialState;
 	}
 
 	public function getPriority(): int {
@@ -31,6 +31,7 @@ class Personal implements ISettings {
 	}
 
 	public function getForm(): TemplateResponse {
-		return new TemplateResponse('rewardhub', 'personal');
+		$this->initialState->provideInitialState('l10n', $this->languages->getClientState());
+		return new TemplateResponse('rewardhub', 'personal', ['l10n' => $this->languages->getL10N()]);
 	}
 }
