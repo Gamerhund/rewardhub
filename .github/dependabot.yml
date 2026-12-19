@@ -7,3 +7,12 @@ updates:
       day: "monday"
       time: "06:15"
     open-pull-requests-limit: 5
+
+  # Semgrep für den Security-Workflow, mit Hashes gesperrt
+  - package-ecosystem: "pip"
+    directory: "/requirements"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:15"
+    open-pull-requests-limit: 5
