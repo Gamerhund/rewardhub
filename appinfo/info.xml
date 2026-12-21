@@ -32,7 +32,7 @@ All data stays on your own server.
 
 Alle Daten bleiben auf deinem eigenen Server.
 ]]></description>
-    <version>1.10.4</version>
+    <version>1.10.5</version>
     <licence>agpl</licence>
     <author>Gamerhund</author>
     <namespace>RewardHub</namespace>
@@ -41,7 +41,7 @@ Alle Daten bleiben auf deinem eigenen Server.
     <website>https://github.com/Gamerhund/rewardhub</website>
     <bugs>https://github.com/Gamerhund/rewardhub/issues</bugs>
     <repository type="git">https://github.com/Gamerhund/rewardhub.git</repository>
-    <screenshot>https://raw.githubusercontent.com/Gamerhund/rewardhub/main/screenshots/overview.png</screenshot>
+    <screenshot small-thumbnail="https://raw.githubusercontent.com/Gamerhund/rewardhub/main/screenshots/overview-small.png">https://raw.githubusercontent.com/Gamerhund/rewardhub/main/screenshots/overview.png</screenshot>
     <screenshot>https://raw.githubusercontent.com/Gamerhund/rewardhub/main/screenshots/dashboard.png</screenshot>
     <screenshot>https://raw.githubusercontent.com/Gamerhund/rewardhub/main/screenshots/lucky-wheel.png</screenshot>
     <screenshot>https://raw.githubusercontent.com/Gamerhund/rewardhub/main/screenshots/seasonal.png</screenshot>

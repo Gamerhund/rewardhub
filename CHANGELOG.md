@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an RewardHub stehen hier. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.10.5] - 2026-12-21
+
+### Hinzugefügt
+- Kleines Vorschaubild für die App-Liste im App Store
+
 ## [1.10.4] - 2026-12-21
 
 ### Geändert
