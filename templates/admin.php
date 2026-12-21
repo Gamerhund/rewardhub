@@ -60,7 +60,7 @@ $l10n = $_['l10n'];
                 </div>
                 <div class="rewardhub-form-group">
                     <label for="rewardhub-new-reward-name"><?php p($l10n->t('Reward')); ?></label>
-                    <input type="text" id="rewardhub-new-reward-name" name="reward" required placeholder="<?php p($l10n->t('e.g. coffee')); ?>">
+                    <input type="text" id="rewardhub-new-reward-name" name="reward" required placeholder="<?php p($l10n->t('e.g. cinema ticket')); ?>">
                 </div>
                 <div class="rewardhub-form-actions">
                     <button type="submit" class="rewardhub-button rewardhub-button-primary"><?php p($l10n->t('Add reward')); ?></button>
@@ -105,7 +105,7 @@ $l10n = $_['l10n'];
                 <h3><?php p($l10n->t('Add new prize')); ?></h3>
                 <div class="rewardhub-form-group">
                     <label for="rewardhub-prize-name"><?php p($l10n->t('Prize name')); ?></label>
-                    <input type="text" id="rewardhub-prize-name" name="prize_name" required placeholder="<?php p($l10n->t('e.g. coffee, 15 min break, 25 bonus points')); ?>">
+                    <input type="text" id="rewardhub-prize-name" name="prize_name" required placeholder="<?php p($l10n->t('e.g. cinema ticket, 25 bonus points')); ?>">
                 </div>
                 <div class="rewardhub-form-group">
                     <label for="rewardhub-prize-points"><?php p($l10n->t('Points (optional, 0 for a non-cash prize)')); ?></label>

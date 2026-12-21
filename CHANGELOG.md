@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an RewardHub stehen hier. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.10.4] - 2026-12-21
+
+### Geändert
+- Beschreibung für den App Store neu aufgebaut, mit Bildern
+- Neuinstallationen starten mit neutralen Platzhaltern („Belohnung 1“, „Preis 1“) statt Kaffee, Mittagessen oder freier Zeit; bestehende Installationen bleiben unverändert
+- Release-Paket hat auch unter Windows gebaut LF-Zeilenenden
+
 ## [1.10.3] - 2026-12-19
 
 ### Geändert

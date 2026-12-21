@@ -26,18 +26,16 @@ class InstallDefaults implements IRepairStep {
     ];
 
     private const REWARDS = [
-        [50, 'Coffee'],
-        [100, 'Lunch'],
-        [200, 'Leave 30 minutes early'],
-        [300, 'Half day off'],
-        [500, 'Voucher'],
+        [50, 'Reward 1'],
+        [100, 'Reward 2'],
+        [200, 'Reward 3'],
     ];
 
     private const PRIZES = [
-        ['Leave 15 minutes early', 0, 20],
-        ['Coffee', 0, 20],
-        ['Snack', 0, 20],
-        ['Pick a song in the office', 0, 20],
+        ['Prize 1', 0, 20],
+        ['Prize 2', 0, 20],
+        ['Prize 3', 0, 20],
+        ['Prize 4', 0, 20],
         ['10 bonus points', 10, 15],
         ['20 bonus points', 20, 4],
         ['No luck', 0, 1],

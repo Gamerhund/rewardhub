@@ -7,6 +7,7 @@ CONTRIBUTING.md export-ignore
 scripts export-ignore
 tests export-ignore
 requirements export-ignore
+screenshots export-ignore
 .sonarcloud.properties export-ignore
 
 # LF, sonst laufen die Skripte nach Windows-Checkout nicht

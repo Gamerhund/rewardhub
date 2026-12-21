@@ -163,7 +163,7 @@ echo "== Startdaten"
 as_admin GET /admin/levels;        expect "Startdaten: Ränge" "$(echo "$BODY" | jq '.levels | length')" 5
 as_admin GET /admin/wheel-prizes;  expect "Startdaten: Glücksrad-Preise" "$(echo "$BODY" | jq '.prizes | length')" 7
 as_admin GET /admin/badges;        expect "Startdaten: Abzeichen" "$(echo "$BODY" | jq '.badges | length')" 4
-as_user GET /rewards;              expect "Startdaten: Belohnungen" "$(echo "$BODY" | jq '.rewards | length')" 5
+as_user GET /rewards;              expect "Startdaten: Belohnungen" "$(echo "$BODY" | jq '.rewards | length')" 3
 as_admin GET /admin/config
 expect "Startdaten: Bonus ist aus" "$(echo "$BODY" | jq -r '.bonus_enabled')" 0
 expect "Startdaten: Glücksrad ab 100 Punkten" "$(echo "$BODY" | jq -r '.wheel_min_points')" 100

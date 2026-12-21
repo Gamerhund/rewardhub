@@ -18,7 +18,8 @@ fi
 
 mkdir -p build
 archive="build/rewardhub-${version}.tar.gz"
-git archive --format=tar.gz --prefix=rewardhub/ -o "$archive" HEAD
+# autocrlf aus, sonst landen unter Windows CRLF-Zeilenenden im Paket
+git -c core.autocrlf=false archive --format=tar.gz --prefix=rewardhub/ -o "$archive" HEAD
 
 for private in notizen.md BIG_BRAIN.md; do
 	if tar -tzf "$archive" | grep -q "/${private}$"; then

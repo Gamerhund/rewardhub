@@ -2,32 +2,37 @@
 <info>
     <id>rewardhub</id>
     <name>RewardHub</name>
-    <summary lang="en">Employee rewards with points, ranks, a prize wheel and seasonal designs</summary>
-    <summary lang="de">Mitarbeiter-Belohnungssystem mit Punkten und Abzeichen</summary>
-    <description lang="en">
-        RewardHub adds gamification to Nextcloud:
-        * Award points for activities, with configurable ranks and badges
-        * Redeem rewards in a points shop
-        * Leaderboard (can be switched off, single users can be hidden)
-        * Prize wheel with visible, configurable weights
-        * Dashboard widget
-        * Optional bonus tasks with free text and admin-reviewed submissions (off by default)
-        * Automatic holiday and season designs with decorative motifs and admin switches
-        * English and German, each user picks the language on first start (more languages via a translation file)
-    </description>
-    <description lang="de">
-        RewardHub ist ein Gamification-System für Nextcloud, das Mitarbeiter motiviert durch:
-        * Punkte für verschiedene Aktivitäten sammeln
-        * Abzeichen für besondere Leistungen verdienen
-        * Belohnungen gegen Punkte einlösen
-        * Rangliste für gesunden Wettbewerb
-        * Glücksrad für zusätzliche Motivation
-        * Dashboard-Widget für schnellen Überblick
-        * Optionale Bonus-Aufgaben mit freiem Text und prüfbaren Einreichungen (standardmäßig aus)
-        * Automatische Feiertags- und Jahreszeiten-Designs mit Admin-Schaltern
-        * Deutsch und Englisch, jeder wählt die Sprache beim ersten Start (weitere Sprachen über eine Übersetzungsdatei)
-    </description>
-    <version>1.10.3</version>
+    <summary lang="en">Team rewards with points, ranks, a lucky wheel and seasonal designs</summary>
+    <summary lang="de">Belohnungen fürs Team mit Punkten, Rängen, Glücksrad und saisonalen Designs</summary>
+    <description lang="en"><![CDATA[RewardHub brings points, ranks and rewards to your Nextcloud and makes good work in your team visible.
+
+- ⭐ **Points and ranks:** award points for any reason, with your own ranks and limits
+- 🎡 **Lucky wheel:** prizes, chances and waiting time are up to you
+- 🎁 **Points shop:** define rewards and let your team redeem them
+- 🏆 **Leaderboard:** can be switched off, single users can be hidden
+- 🏅 **Badges:** awarded automatically, with a notification
+- 📋 **Bonus tasks:** optional, points are only given after an admin has checked them
+- 📊 **Dashboard widget:** leaderboard, lucky wheel and rewards at a glance
+- 🎄 **Seasonal designs:** Christmas, Easter, Halloween and more, each can be switched off
+- 🌍 **English and German:** everyone picks their language on first start
+
+All data stays on your own server.
+]]></description>
+    <description lang="de"><![CDATA[RewardHub bringt Punkte, Ränge und Belohnungen in deine Nextcloud und macht gute Arbeit im Team sichtbar.
+
+- ⭐ **Punkte und Ränge:** Punkte aus jedem Anlass vergeben, mit eigenen Rängen und Grenzen
+- 🎡 **Glücksrad:** Preise, Chancen und Wartezeit bestimmst du
+- 🎁 **Punkte-Shop:** Belohnungen anlegen und vom Team einlösen lassen
+- 🏆 **Rangliste:** abschaltbar, einzelne Personen lassen sich ausblenden
+- 🏅 **Abzeichen:** werden automatisch vergeben, mit Benachrichtigung
+- 📋 **Bonus-Aufgaben:** optional, Punkte gibt es erst nach Prüfung durch einen Admin
+- 📊 **Dashboard-Widget:** Rangliste, Glücksrad und Belohnungen auf einen Blick
+- 🎄 **Saisonale Designs:** Weihnachten, Ostern, Halloween und mehr, einzeln abschaltbar
+- 🌍 **Deutsch und Englisch:** jeder wählt seine Sprache beim ersten Start
+
+Alle Daten bleiben auf deinem eigenen Server.
+]]></description>
+    <version>1.10.4</version>
     <licence>agpl</licence>
     <author>Gamerhund</author>
     <namespace>RewardHub</namespace>
@@ -36,6 +41,11 @@
     <website>https://github.com/Gamerhund/rewardhub</website>
     <bugs>https://github.com/Gamerhund/rewardhub/issues</bugs>
     <repository type="git">https://github.com/Gamerhund/rewardhub.git</repository>
+    <screenshot>https://raw.githubusercontent.com/Gamerhund/rewardhub/main/screenshots/overview.png</screenshot>
+    <screenshot>https://raw.githubusercontent.com/Gamerhund/rewardhub/main/screenshots/dashboard.png</screenshot>
+    <screenshot>https://raw.githubusercontent.com/Gamerhund/rewardhub/main/screenshots/lucky-wheel.png</screenshot>
+    <screenshot>https://raw.githubusercontent.com/Gamerhund/rewardhub/main/screenshots/seasonal.png</screenshot>
+    <screenshot>https://raw.githubusercontent.com/Gamerhund/rewardhub/main/screenshots/admin.png</screenshot>
     <dependencies>
         <database>sqlite</database>
         <database>mysql</database>
