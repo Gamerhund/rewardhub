@@ -1,0 +1,4 @@
+# Semgrep 1.190.0 schreibt mcp 1.29.0 und wcmatch 8.x vor, beide mit bekannten Lücken.
+# Entfernen, sobald Semgrep selbst mindestens diese Versionen verlangt.
+mcp==1.30.0
+wcmatch==11.2

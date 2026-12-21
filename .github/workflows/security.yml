@@ -39,7 +39,17 @@ jobs:
           python-version: "3.12"
       - name: Semgrep installieren
         run: |
-          pip install --quiet --require-hashes --only-binary :all: -r requirements/semgrep.txt
+          # --no-deps: die Liste ist vollständig, mcp und wcmatch sind neuer als von Semgrep verlangt (semgrep-overrides.txt)
+          pip install --quiet --no-deps --require-hashes --only-binary :all: -r requirements/semgrep.txt
+      - name: Semgrep findet einen Treffer und beachtet Ausnahmen
+        run: |
+          mkdir -p /tmp/probe/tests
+          echo '<?php semgrep_probe(1);' | tee /tmp/probe/a.php > /tmp/probe/tests/b.php
+          printf 'rules:\n  - id: probe\n    languages: [php]\n    severity: ERROR\n    message: probe\n    pattern: semgrep_probe(...)\n' > /tmp/probe.yml
+          cd /tmp/probe
+          semgrep scan --config /tmp/probe.yml --metrics=off --exclude tests --json --output /tmp/probe.json .
+          jq -r '.results[].path' /tmp/probe.json
+          test "$(jq '.results | length' /tmp/probe.json)" = 1
       - name: semgrep scan
         run: semgrep scan --config p/php --config p/javascript --config p/secrets --error --metrics=off --exclude tests --exclude build
 
