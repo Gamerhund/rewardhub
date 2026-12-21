@@ -115,12 +115,24 @@ test('l10n: PHP-Texte ohne einzelnes % (Nextcloud jagt sie durch vsprintf)', () 
 	assert.deepEqual(bad, []);
 });
 
+function withoutHtmlComments(line) {
+	let rest = line;
+	let start = rest.indexOf('<!--');
+	while (start !== -1) {
+		const end = rest.indexOf('-->', start + 4);
+		if (end === -1) break;
+		rest = rest.slice(0, start) + ' ' + rest.slice(end + 3);
+		start = rest.indexOf('<!--', start);
+	}
+	return rest;
+}
+
 test('l10n: keine deutschen Texte mehr direkt im Code', () => {
 	const hits = [];
 	const umlaut = /[äöüÄÖÜß]/;
 	for (const rel of [...files('js', '.js'), ...files('templates', '.php')]) {
 		read(rel).split(/\r?\n/).forEach((line, i) => {
-			const code = line.replace(/\/\/.*$/, '').replace(/<!--.*?-->/g, '');
+			const code = withoutHtmlComments(line.replace(/\/\/.*$/, ''));
 			if (umlaut.test(code)) hits.push(`${rel}:${i + 1} ${line.trim()}`);
 		});
 	}

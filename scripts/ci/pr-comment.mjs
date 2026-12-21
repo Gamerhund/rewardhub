@@ -47,7 +47,7 @@ const RISKY_PATCH = [
 const HIGH_RISK_FILES = [/^lib\/Migration\//, /^lib\/Controller\//, /^appinfo\/(routes\.php|info\.xml)$/, /^\.github\/workflows\//];
 
 function escapeCell(text) {
-	return String(text ?? '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').slice(0, 300);
+	return String(text ?? '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').slice(0, 300);
 }
 
 function testsMarkdown(report) {
