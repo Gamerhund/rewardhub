@@ -5,3 +5,4 @@ build/
 *.key
 *.csr
 .rhtest/
+.claude-flow/

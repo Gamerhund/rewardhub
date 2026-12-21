@@ -1,7 +1,7 @@
 # 🏆 RewardHub
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPLv3-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-1.10.3-green.svg)](appinfo/info.xml)
+[![Version](https://img.shields.io/badge/Version-1.10.4-green.svg)](appinfo/info.xml)
 [![Nextcloud](https://img.shields.io/badge/Nextcloud-33--35-0082C9.svg)](https://nextcloud.com)
 [![CI](https://github.com/Gamerhund/rewardhub/actions/workflows/ci.yml/badge.svg)](https://github.com/Gamerhund/rewardhub/actions/workflows/ci.yml)
 [![Security](https://github.com/Gamerhund/rewardhub/actions/workflows/security.yml/badge.svg)](https://github.com/Gamerhund/rewardhub/actions/workflows/security.yml)
@@ -31,7 +31,7 @@ Gamification für Nextcloud – Punkte, Ränge, Glücksrad und Belohnungen für 
 
 ## 🚀 Installation
 
-**Über den App Store** (sobald veröffentlicht): Administration → Apps → RewardHub suchen → Herunterladen und aktivieren.
+**Über den [App Store](https://apps.nextcloud.com/apps/rewardhub):** Administration → Apps → RewardHub suchen → Herunterladen und aktivieren.
 
 **Manuell** (z. B. für Tests vor der Veröffentlichung):
 
