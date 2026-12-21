@@ -74,7 +74,7 @@ test('Templates geben nichts ungefiltert aus', () => {
 
 function publicMethods(text) {
 	const methods = [];
-	const re = /((?:\s*#\[[^\]]+\]\s*)*)\s*public function (\w+)\(/g;
+	const re = /((?:#\[[^\]]+\]\s*)*)public function (\w+)\(/g;
 	for (const m of text.matchAll(re)) {
 		if (m[2] === '__construct') continue;
 		methods.push({ name: m[2], attrs: m[1], index: m.index });
