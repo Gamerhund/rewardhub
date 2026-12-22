@@ -9,7 +9,7 @@
 - ⭐ **Points and ranks:** award points for any reason, with your own ranks and limits
 - 🎡 **Lucky wheel:** prizes, chances and waiting time are up to you
 - 🎁 **Points shop:** define rewards and let your team redeem them
-- 🏆 **Leaderboard:** can be switched off, single users can be hidden
+- 🏆 **Leaderboard:** can be switched off, single users can be hidden, everyone can hide themselves
 - 🏅 **Badges:** awarded automatically, with a notification
 - 📋 **Bonus tasks:** optional, points are only given after an admin has checked them
 - 📊 **Dashboard widget:** leaderboard, lucky wheel and rewards at a glance
@@ -23,7 +23,7 @@ All data stays on your own server.
 - ⭐ **Punkte und Ränge:** Punkte aus jedem Anlass vergeben, mit eigenen Rängen und Grenzen
 - 🎡 **Glücksrad:** Preise, Chancen und Wartezeit bestimmst du
 - 🎁 **Punkte-Shop:** Belohnungen anlegen und vom Team einlösen lassen
-- 🏆 **Rangliste:** abschaltbar, einzelne Personen lassen sich ausblenden
+- 🏆 **Rangliste:** abschaltbar, einzelne Personen lassen sich ausblenden, jeder kann sich selbst ausblenden
 - 🏅 **Abzeichen:** werden automatisch vergeben, mit Benachrichtigung
 - 📋 **Bonus-Aufgaben:** optional, Punkte gibt es erst nach Prüfung durch einen Admin
 - 📊 **Dashboard-Widget:** Rangliste, Glücksrad und Belohnungen auf einen Blick
@@ -32,7 +32,7 @@ All data stays on your own server.
 
 Alle Daten bleiben auf deinem eigenen Server.
 ]]></description>
-    <version>1.10.5</version>
+    <version>1.10.6</version>
     <licence>agpl</licence>
     <author>Gamerhund</author>
     <namespace>RewardHub</namespace>
@@ -66,7 +66,7 @@ Alle Daten bleiben auf deinem eigenen Server.
     <navigations>
         <navigation>
             <name>RewardHub</name>
-            <route>rewardhub.Rewards.index</route>
+            <route>rewardhub.page.index</route>
             <icon>app.svg</icon>
             <order>80</order>
         </navigation>

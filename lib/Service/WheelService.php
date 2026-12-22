@@ -32,15 +32,15 @@ class WheelService {
         $currentPoints = $this->ledger->getUserPoints($userId);
 
         $cooldownTime = date(Constants::DATETIME_FORMAT, strtotime('-' . $cooldownHours . Constants::HOURS_SUFFIX));
-        $query = $this->db->prepare('SELECT COUNT(*) as count FROM *PREFIX*reward_points WHERE `user` = ? AND reason LIKE ? AND date > ?');
-        $result = $query->execute([$userId, Constants::WHEEL_REASON_PATTERN, $cooldownTime]);
+        $query = $this->db->prepare('SELECT COUNT(*) as count FROM *PREFIX*reward_points WHERE `user` = ? AND reason LIKE ? AND admin = ? AND date > ?');
+        $result = $query->execute([$userId, Constants::WHEEL_REASON_PATTERN, Constants::SYSTEM_ADMIN, $cooldownTime]);
         $row = $result->fetch();
         $query->closeCursor();
 
         $remainingTime = 0;
         if ($row && (int)$row['count'] > 0) {
-            $query = $this->db->prepare('SELECT date FROM *PREFIX*reward_points WHERE `user` = ? AND reason LIKE ? ORDER BY date DESC LIMIT 1');
-            $result = $query->execute([$userId, Constants::WHEEL_REASON_PATTERN]);
+            $query = $this->db->prepare('SELECT date FROM *PREFIX*reward_points WHERE `user` = ? AND reason LIKE ? AND admin = ? ORDER BY date DESC LIMIT 1');
+            $result = $query->execute([$userId, Constants::WHEEL_REASON_PATTERN, Constants::SYSTEM_ADMIN]);
             $lastSpin = $result->fetch();
             $query->closeCursor();
 
@@ -112,9 +112,9 @@ class WheelService {
 
         $selectedPrize = $this->pickPrize($prizes);
         if ($selectedPrize['points'] > 0) {
-            $this->points->awardPoints($userId, $selectedPrize['points'], 'Glücksrad gewonnen: ' . $selectedPrize['name'], 'System');
+            $this->points->awardPoints($userId, $selectedPrize['points'], 'Glücksrad gewonnen: ' . $selectedPrize['name'], Constants::SYSTEM_ADMIN);
         } else {
-            $this->points->awardPoints($userId, 0, 'Glücksrad gedreht: ' . $selectedPrize['name'], 'System');
+            $this->points->awardPoints($userId, 0, 'Glücksrad gedreht: ' . $selectedPrize['name'], Constants::SYSTEM_ADMIN);
         }
 
         return [
@@ -150,9 +150,9 @@ class WheelService {
     }
     private function spinCooldownFailure(string $userId, int $cooldownHours): ?array {
         $cooldownTime = date(Constants::DATETIME_FORMAT, strtotime('-' . $cooldownHours . Constants::HOURS_SUFFIX));
-        $recentSpins = $this->store->countRows('SELECT COUNT(*) as count FROM *PREFIX*reward_points WHERE `user` = ? AND reason LIKE ? AND date > ?', [$userId, Constants::WHEEL_REASON_PATTERN, $cooldownTime]);
+        $recentSpins = $this->store->countRows('SELECT COUNT(*) as count FROM *PREFIX*reward_points WHERE `user` = ? AND reason LIKE ? AND admin = ? AND date > ?', [$userId, Constants::WHEEL_REASON_PATTERN, Constants::SYSTEM_ADMIN, $cooldownTime]);
         $lastSpin = $recentSpins > 0
-            ? $this->store->fetchRow('SELECT date FROM *PREFIX*reward_points WHERE `user` = ? AND reason LIKE ? ORDER BY date DESC LIMIT 1', [$userId, Constants::WHEEL_REASON_PATTERN])
+            ? $this->store->fetchRow('SELECT date FROM *PREFIX*reward_points WHERE `user` = ? AND reason LIKE ? AND admin = ? ORDER BY date DESC LIMIT 1', [$userId, Constants::WHEEL_REASON_PATTERN, Constants::SYSTEM_ADMIN])
             : false;
         if (!$lastSpin) {
             return null;

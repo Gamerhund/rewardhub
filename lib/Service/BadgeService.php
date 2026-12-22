@@ -6,6 +6,7 @@ namespace OCA\RewardHub\Service;
 
 use OCP\IDBConnection;
 use OCP\Notification\IManager;
+use Psr\Log\LoggerInterface;
 
 class BadgeService {
     public function __construct(
@@ -13,6 +14,7 @@ class BadgeService {
         private IManager $notificationManager,
         private Store $store,
         private LedgerService $ledger,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -79,14 +81,19 @@ class BadgeService {
 
         return $newlyEarned;
     }
+    /** Das Abzeichen ist schon gespeichert; ein Fehler hier darf die Punktebuchung nicht scheitern lassen. */
     private function notifyBadgeEarned(string $userId, array $badge): void {
-        $notification = $this->notificationManager->createNotification();
-        $notification->setApp('rewardhub')
-            ->setUser($userId)
-            ->setDateTime(new \DateTime())
-            ->setObject('badge', (string)$badge['id'])
-            ->setSubject('badge_earned', ['name' => $badge['name'], 'description' => $badge['description'] ?? '']);
-        $this->notificationManager->notify($notification);
+        try {
+            $notification = $this->notificationManager->createNotification();
+            $notification->setApp('rewardhub')
+                ->setUser($userId)
+                ->setDateTime(new \DateTime())
+                ->setObject('badge', (string)$badge['id'])
+                ->setSubject('badge_earned', ['name' => $badge['name'], 'description' => $badge['description'] ?? '']);
+            $this->notificationManager->notify($notification);
+        } catch (\Throwable $e) {
+            $this->logger->warning('RewardHub: Benachrichtigung zum Abzeichen fehlgeschlagen', ['exception' => $e, 'app' => 'rewardhub']);
+        }
     }
     public function getBadgeDefinitions(): array {
         $query = $this->db->prepare('SELECT * FROM *PREFIX*reward_badges ORDER BY id ASC');

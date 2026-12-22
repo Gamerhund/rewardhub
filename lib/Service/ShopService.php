@@ -9,6 +9,7 @@ use OCP\IGroupManager;
 use OCP\IL10N;
 use OCP\IUserManager;
 use OCP\Notification\IManager;
+use Psr\Log\LoggerInterface;
 
 class ShopService {
     private ?IL10N $l10n = null;
@@ -22,6 +23,7 @@ class ShopService {
         private Store $store,
         private LedgerService $ledger,
         private PointsService $points,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -65,10 +67,20 @@ class ShopService {
             return $this->store->fail($error);
         }
 
-        $this->points->awardPoints($userId, -$pointsNeeded, 'Belohnung eingelöst: ' . $reward['reward'], 'System');
-        $this->notifyRedemption($userId, $reward['reward'], $pointsNeeded);
+        $this->points->awardPoints($userId, -$pointsNeeded, 'Belohnung eingelöst: ' . $reward['reward'], Constants::SYSTEM_ADMIN);
+        // Die Einlösung ist gebucht. Ein Fehler bei der Benachrichtigung darf sie nicht als
+        // gescheitert melden, sonst versucht der Benutzer es erneut und zahlt doppelt.
+        try {
+            $this->notifyRedemption($userId, $reward['reward'], $pointsNeeded);
+        } catch (\Throwable $e) {
+            $this->logger->warning('RewardHub: Benachrichtigung zur Einlösung fehlgeschlagen', ['exception' => $e, 'app' => 'rewardhub']);
+        }
 
         return ['success' => true, 'reward' => $reward['reward'], 'points' => $pointsNeeded];
+    }
+    /** Nextcloud erlaubt höchstens 64 Zeichen; lange Benutzer-IDs würden das sprengen. */
+    private function redemptionObjectId(string $userId): string {
+        return substr(hash('sha256', $userId), 0, 16) . '-' . time();
     }
     private function notifyRedemption(string $userId, string $rewardName, int $points): void {
         $user = $this->userManager->get($userId);
@@ -78,7 +90,7 @@ class ShopService {
         $selfNotification->setApp('rewardhub')
             ->setUser($userId)
             ->setDateTime(new \DateTime())
-            ->setObject('redemption', $userId . '-' . time())
+            ->setObject('redemption', $this->redemptionObjectId($userId))
             ->setSubject('reward_redeemed_self', ['reward' => $rewardName, 'points' => $points]);
         $this->notificationManager->notify($selfNotification);
 
@@ -90,7 +102,7 @@ class ShopService {
         $adminNotification = $this->notificationManager->createNotification();
         $adminNotification->setApp('rewardhub')
             ->setDateTime(new \DateTime())
-            ->setObject('redemption', $userId . '-' . time())
+            ->setObject('redemption', $this->redemptionObjectId($userId))
             ->setSubject('reward_redeemed_admin', ['user' => $displayName, 'reward' => $rewardName, 'points' => $points]);
 
         foreach ($adminGroup->getUsers() as $admin) {

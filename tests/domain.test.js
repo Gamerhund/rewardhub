@@ -110,3 +110,8 @@ test('returns standard seasonal windows and sorts events by date, points, or tit
 	assert.deepEqual(domain.sortSeasonalEvents(events, 'points_desc').map(event => event.title), ['Halloween', 'Ostern', 'Weihnachten']);
 	assert.deepEqual(domain.sortSeasonalEvents(events, 'title').map(event => event.title), ['Halloween', 'Ostern', 'Weihnachten']);
 });
+test('reads server timestamps as UTC', () => {
+	assert.equal(domain.parseServerDate('2026-12-22 08:30:00').toISOString(), '2026-12-22T08:30:00.000Z');
+	assert.equal(domain.parseServerDate('2026-03-29 01:05').toISOString(), '2026-03-29T01:05:00.000Z');
+	assert.ok(Number.isNaN(domain.parseServerDate('kein Datum').getTime()));
+});

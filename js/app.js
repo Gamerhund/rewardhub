@@ -215,8 +215,7 @@ async function loadLeaderboard() {
 			leaderboardEntries = data.leaderboard;
 			renderLeaderboard();
 			const rankElement = document.getElementById('rewardhub-rank');
-			const currentUid = (window.OC && OC.getCurrentUser) ? OC.getCurrentUser().uid : '';
-			const own = leaderboardEntries.find(entry => entry.uid === currentUid);
+			const own = leaderboardEntries.find(entry => entry.self);
 			if (rankElement) {
 				rankElement.textContent = own ? rhT('Rank {rank} of {total}', { rank: own.rank, total: leaderboardEntries.length }) : '';
 			}
@@ -417,7 +416,7 @@ async function spinWheel() {
 }
 
 function formatDate(dateString) {
-	const date = new Date(String(dateString || '').replace(' ', 'T'));
+	const date = window.RewardHubDomain.parseServerDate(dateString);
 	if (Number.isNaN(date.getTime())) return dateString || '';
 	return date.toLocaleString(window.RewardHubL10n.locale, {
 		day: '2-digit',

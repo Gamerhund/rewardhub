@@ -8,7 +8,6 @@ function escapeHtml(value) {
 }
 
 let widgetState = {
-	currentUser: (window.OC && OC.getCurrentUser) ? OC.getCurrentUser().uid : '',
 	userPoints: 0,
 	wheelStatus: null,
 	cooldownTimer: null,
@@ -139,7 +138,13 @@ function setupWidget(container) {
 	void loadWidgetData();
 	if (!widgetState.initialized) {
 		widgetState.initialized = true;
-		setInterval(loadWidgetData, 30000);
+		// im Hintergrund-Tab nicht abfragen, beim Zurückkehren sofort aktualisieren
+		setInterval(() => {
+			if (!document.hidden) void loadWidgetData();
+		}, 60000);
+		document.addEventListener('visibilitychange', () => {
+			if (!document.hidden) void loadWidgetData();
+		});
 	}
 }
 
@@ -277,7 +282,7 @@ async function loadLeaderboard() {
 			data.leaderboard.forEach(entry => {
 				const row = document.createElement('div');
 				row.className = 'rewardhub-widget-rank-row';
-				if (entry.uid === widgetState.currentUser) {
+				if (entry.self) {
 					row.classList.add('is-current-user');
 				}
 

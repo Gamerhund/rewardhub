@@ -76,6 +76,26 @@ class TrainingService {
 
         return $trainings;
     }
+    /**
+     * Offene Schulungen für Mitarbeitende: ohne Teilnehmerliste und ohne Admin-ID,
+     * nur Belegung und ob der Benutzer selbst angemeldet ist.
+     */
+    public function getOpenTrainingsForUser(string $userId): array {
+        $trainings = [];
+        foreach ($this->getTrainings('open') as $training) {
+            $joined = false;
+            foreach ($training['participants'] as $participant) {
+                if ((string)$participant['user'] === $userId) {
+                    $joined = true;
+                    break;
+                }
+            }
+            unset($training['participants'], $training['admin']);
+            $training['joined'] = $joined;
+            $trainings[] = $training;
+        }
+        return $trainings;
+    }
     public function joinTraining(int $trainingId, string $userId): array {
         return $this->store->withLock('training:' . $trainingId, function () use ($trainingId, $userId) {
             return $this->joinTrainingLocked($trainingId, $userId);
@@ -121,7 +141,45 @@ class TrainingService {
             return $this->store->fail($error);
         }
 
-        $query = $this->db->prepare('SELECT * FROM *PREFIX*reward_training_participants WHERE training_id = ? ORDER BY registered_at ASC');
+        // Alles oder nichts: Bricht die Anfrage mittendrin ab, ist weder ausgezahlt noch abgeschlossen.
+        $this->db->beginTransaction();
+        try {
+            $payout = $this->payOutTraining($training, $adminId);
+            if ($payout === null) {
+                $this->db->rollBack();
+                return $this->store->fail($this->l()->t('The training has already been completed'));
+            }
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+        foreach ($payout['paid'] as $userId) {
+            $this->points->refreshBadges($userId);
+        }
+
+        $message = $payout['participants'] === 0
+            ? $this->l()->t('Training completed (no participants)')
+            : $this->l()->t('Points awarded to the participants!');
+        return ['success' => true, 'message' => $message];
+    }
+    /**
+     * Setzt die Schulung auf „abgeschlossen“ und bucht die Punkte. Läuft in der Transaktion des Aufrufers.
+     * Das bedingte UPDATE zuerst sperrt die Zeile: Eine zweite Anfrage wartet und findet danach nichts mehr
+     * zu tun, auch wenn die Store-Sperre schon abgelaufen ist.
+     *
+     * @return array{participants: int, paid: list<string>}|null null, wenn schon abgeschlossen
+     */
+    private function payOutTraining(array $training, string $adminId): ?array {
+        $trainingId = (int)$training['id'];
+        $claim = $this->db->prepare('UPDATE *PREFIX*reward_trainings SET status = ? WHERE id = ? AND status <> ?');
+        $claimed = $claim->execute(['completed', $trainingId, 'completed'])->rowCount();
+        $claim->closeCursor();
+        if ($claimed !== 1) {
+            return null;
+        }
+
+        $query = $this->db->prepare('SELECT * FROM *PREFIX*reward_training_participants WHERE training_id = ? ORDER BY registered_at ASC, id ASC');
         $result = $query->execute([$trainingId]);
         $participants = [];
         while ($row = $result->fetch()) {
@@ -130,31 +188,25 @@ class TrainingService {
         $query->closeCursor();
 
         $participantCount = count($participants);
+        $paid = [];
         foreach ($participants as $index => $part) {
             $pointsToAward = $this->trainingShare((string)$training['distribution'], (int)$training['points'], $participantCount, $index);
             if ($pointsToAward > 0) {
-                $this->points->awardPoints(
+                $this->points->recordPoints(
                     $part['user'],
                     $pointsToAward,
                     'Schulung abgeschlossen: ' . $training['title'],
                     $adminId,
                     'Teilnahme Platz #' . ($index + 1)
                 );
+                $paid[] = (string)$part['user'];
             }
 
-            $query = $this->db->prepare('UPDATE *PREFIX*reward_training_participants SET points_awarded = ? WHERE id = ?');
-            $query->execute([$pointsToAward, $part['id']]);
-            $query->closeCursor();
+            $update = $this->db->prepare('UPDATE *PREFIX*reward_training_participants SET points_awarded = ? WHERE id = ?');
+            $update->execute([$pointsToAward, $part['id']]);
+            $update->closeCursor();
         }
-
-        $query = $this->db->prepare('UPDATE *PREFIX*reward_trainings SET status = ? WHERE id = ?');
-        $query->execute(['completed', $trainingId]);
-        $query->closeCursor();
-
-        $message = $participantCount === 0
-            ? $this->l()->t('Training completed (no participants)')
-            : $this->l()->t('Points awarded to the participants!');
-        return ['success' => true, 'message' => $message];
+        return ['participants' => $participantCount, 'paid' => array_values(array_unique($paid))];
     }
     /** Anteil eines Teilnehmers; Reihenfolge = Anmeldung. Unbekannte Verteilung zählt wie „gleich“. */
     private function trainingShare(string $distribution, int $totalPoints, int $participantCount, int $index): int {

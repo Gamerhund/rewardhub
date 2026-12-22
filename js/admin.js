@@ -12,6 +12,13 @@ function escapeHtml(value) {
 	return window.RewardHubDomain.escapeHtml(value);
 }
 
+/** Server-Zeit (UTC) in Ortszeit des Browsers anzeigen */
+function formatServerDate(value) {
+	const date = window.RewardHubDomain.parseServerDate(value);
+	if (Number.isNaN(date.getTime())) return value || '';
+	return date.toLocaleString(window.RewardHubL10n.locale, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
 let adminUsers = [];
 let adminTrainings = [];
 let adminSeasonalEvents = [];
@@ -101,7 +108,7 @@ async function loadRedemptions() {
 				</div>
 				<div class="rewardhub-admin-redemption-meta">
 					<span>-${r.points} P</span>
-					<span class="rewardhub-admin-redemption-date">${escapeHtml(r.date)}</span>
+					<span class="rewardhub-admin-redemption-date">${escapeHtml(formatServerDate(r.date))}</span>
 				</div>
 			`;
 			list.appendChild(item);
@@ -169,9 +176,12 @@ function renderUsers() {
 		sorted.forEach((user, index) => {
 			const item = document.createElement('div');
 			item.className = 'rewardhub-admin-leaderboard-item' + (user.hidden ? ' rewardhub-user-hidden' : '');
+			const selfHidden = user.self_hidden
+				? ' <span class="rewardhub-self-hidden">' + escapeHtml(rhT('(hidden themselves)')) + '</span>'
+				: '';
 			item.innerHTML = `
 				<div class="rewardhub-admin-leaderboard-rank">#${index + 1}</div>
-				<div class="rewardhub-admin-leaderboard-user">${escapeHtml(user.displayName)}</div>
+				<div class="rewardhub-admin-leaderboard-user">${escapeHtml(user.displayName)}${selfHidden}</div>
 				<div class="rewardhub-admin-leaderboard-points">${escapeHtml(user.points)} P</div>
 				<button type="button" class="rewardhub-eye-toggle" data-uid="${escapeHtml(user.uid)}">${escapeHtml(user.hidden ? rhT('Show') : rhT('Hide'))}</button>
 			`;
@@ -931,7 +941,7 @@ function renderSeasonalClaims() {
 		const door = Number(claim.door_number) > 0 ? ' · ' + rhT('Day {day}', { day: claim.door_number }) : '';
 		item.innerHTML = `
 			<div class="rewardhub-seasonal-admin-item-header"><strong>${escapeHtml(claim.user)}</strong><span>${escapeHtml(claim.points)} P</span></div>
-			<div class="rewardhub-seasonal-admin-meta">${escapeHtml(claim.season_label)}${escapeHtml(door)} · ${escapeHtml(claim.title)} · ${escapeHtml(claim.claimed_at)}</div>
+			<div class="rewardhub-seasonal-admin-meta">${escapeHtml(claim.season_label)}${escapeHtml(door)} · ${escapeHtml(claim.title)} · ${escapeHtml(formatServerDate(claim.claimed_at))}</div>
 			<div class="rewardhub-seasonal-admin-actions">
 				<button type="button" class="rewardhub-button rewardhub-button-primary" data-decision="approve" data-id="${escapeHtml(claim.id)}">${escapeHtml(rhT('Approve & award points'))}</button>
 				<button type="button" class="rewardhub-button rewardhub-button-secondary" data-decision="reject" data-id="${escapeHtml(claim.id)}">${escapeHtml(rhT('Reject'))}</button>

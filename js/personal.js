@@ -12,6 +12,8 @@ let personalTrainings = [];
 document.addEventListener('DOMContentLoaded', function() {
 	const sort = document.getElementById('rewardhub-personal-trainings-sort');
 	if (sort) sort.addEventListener('change', renderPersonalTrainings);
+	const visible = document.getElementById('rewardhub-leaderboard-visible');
+	if (visible) visible.addEventListener('change', () => void saveLeaderboardVisibility(visible));
 	void loadPersonalData();
 });
 
@@ -44,15 +46,12 @@ async function loadSummary() {
 function renderSummaryHeader(data) {
 	const pts = document.getElementById('rewardhub-points');
 	const lvl = document.getElementById('rewardhub-level');
-	const rankBadge = document.getElementById('rewardhub-rank-badge');
 	const progFill = document.getElementById('rewardhub-progress-fill');
 	const progText = document.getElementById('rewardhub-progress-text');
 
 	if (pts) pts.textContent = data.points;
 	if (lvl) lvl.textContent = rhT('Rank: {level}', { level: data.level });
-	if (rankBadge) {
-		rankBadge.textContent = data.rank ? rhT('Leaderboard position: #{rank}', { rank: data.rank }) : rhT('Not on the leaderboard yet');
-	}
+	renderLeaderboardStatus(data);
 
 	if (data.next_goal?.goal) {
 		const goal = data.next_goal.goal;
@@ -63,6 +62,23 @@ function renderSummaryHeader(data) {
 	} else {
 		if (progFill) progFill.style.width = '100%';
 		if (progText) progText.textContent = rhT('Highest rank reached!') + ' 🏆';
+	}
+}
+
+function leaderboardStatusText(data) {
+	if (data.leaderboard_enabled === false) return '';
+	if (data.leaderboard_hidden) return rhT('Hidden from the leaderboard');
+	if (data.rank) return rhT('Leaderboard position: #{rank}', { rank: data.rank });
+	return rhT('Not on the leaderboard yet');
+}
+
+function renderLeaderboardStatus(data) {
+	const rankBadge = document.getElementById('rewardhub-rank-badge');
+	if (rankBadge) rankBadge.textContent = leaderboardStatusText(data);
+	const visible = document.getElementById('rewardhub-leaderboard-visible');
+	if (visible) {
+		visible.checked = !data.leaderboard_hidden;
+		visible.disabled = false;
 	}
 }
 
@@ -182,13 +198,12 @@ function renderPersonalTrainings() {
 		return;
 	}
 	const order = document.getElementById('rewardhub-personal-trainings-sort')?.value || 'newest';
-	const user = (window.OC && OC.getCurrentUser) ? OC.getCurrentUser().uid : '';
 	container.innerHTML = '';
 	window.RewardHubDomain.sortTrainings(personalTrainings, order).forEach(training => {
 		const card = document.createElement('div');
 		card.className = 'rewardhub-admin-reward-item';
 		card.style.cssText = 'flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 10px;';
-		const isJoined = Array.isArray(training.participants) && training.participants.some(participant => participant.user === user);
+		const isJoined = training.joined === true;
 		const isFull = Number(training.current_participants) >= Number(training.max_participants);
 		const disabled = isJoined || isFull;
 		let buttonText = rhT('Join');
@@ -237,6 +252,25 @@ async function joinTraining(id, title) {
 	}
 }
 
+async function saveLeaderboardVisibility(checkbox) {
+	checkbox.disabled = true;
+	try {
+		const res = await rhFetch(OC.generateUrl('/apps/rewardhub/leaderboard/visibility'), {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ hidden: !checkbox.checked })
+		});
+		if (!res.ok) throw new Error('HTTP ' + res.status);
+		await loadSummary();
+	} catch (error) {
+		console.error('RewardHub:', error);
+		checkbox.checked = !checkbox.checked;
+		alert(rhT('Saving failed'));
+	} finally {
+		checkbox.disabled = false;
+	}
+}
+
 async function redeemReward(rewardId, rewardName, pointsCost) {
 	if (!confirm(rhT('Redeem "{reward}" for {points} points?', { reward: rewardName, points: pointsCost }))) {
 		return;
@@ -264,7 +298,7 @@ async function redeemReward(rewardId, rewardName, pointsCost) {
 
 function formatDate(dateString) {
 	if (!dateString) return '-';
-	const date = new Date(String(dateString).replace(' ', 'T'));
+	const date = window.RewardHubDomain.parseServerDate(dateString);
 	if (Number.isNaN(date.getTime())) return dateString;
 	return date.toLocaleString(window.RewardHubL10n.locale, {
 		day: '2-digit',

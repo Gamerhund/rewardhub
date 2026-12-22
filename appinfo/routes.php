@@ -30,6 +30,11 @@ return [
             'verb' => 'GET'
         ],
         [
+            'name' => 'Rewards#setLeaderboardVisibility',
+            'url' => '/leaderboard/visibility',
+            'verb' => 'POST'
+        ],
+        [
             'name' => 'Rewards#getRewards',
             'url' => '/rewards',
             'verb' => 'GET'

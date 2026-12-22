@@ -39,7 +39,8 @@ class Notifier implements INotifier {
         $choice = $this->languages->getChoice($notification->getUser());
         $language = isset($this->languages->getAvailable()[$choice]) ? $choice : $languageCode;
         $l = $this->l10nFactory->get('rewardhub', $language);
-        $notification->setIcon($this->urlGenerator->imagePath('rewardhub', 'rewardhub.svg'));
+        // Nextcloud verlangt eine absolute URL, sonst wird die Benachrichtigung verworfen
+        $notification->setIcon($this->urlGenerator->getAbsoluteURL($this->urlGenerator->imagePath('rewardhub', 'rewardhub.svg')));
 
         if ($notification->getSubject() === 'badge_earned') {
             $params = $notification->getSubjectParameters();

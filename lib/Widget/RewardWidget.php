@@ -55,7 +55,7 @@ class RewardWidget implements IWidget, IIconWidget {
     }
 
     public function getUrl(): string {
-        return $this->urlGenerator->linkToRouteAbsolute('rewardhub.Rewards.index');
+        return $this->urlGenerator->linkToRouteAbsolute('rewardhub.page.index');
     }
 
     public function load(): void {
