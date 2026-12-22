@@ -260,6 +260,15 @@
 		return plan;
 	}
 
+	// Der Server speichert „Y-m-d H:i:s“ in UTC (Nextcloud stellt PHP auf UTC), ohne Zonenangabe.
+	function parseServerDate(value) {
+		const text = String(value == null ? '' : value).trim();
+		const match = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(text);
+		if (!match) return new Date(text);
+		const [, year, month, day, hour, minute, second] = match.map(Number);
+		return new Date(Date.UTC(year, month - 1, day, hour, minute, second || 0));
+	}
+
 	function escapeHtml(value) {
 		return String(value == null ? '' : value).replace(/[&<>"']/g, character => ({
 			'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -277,6 +286,7 @@
 		sortTrainings,
 		sortSeasonalEvents,
 		getDecorationPlan,
+		parseServerDate,
 		escapeHtml
 	});
 })(window);

@@ -41,12 +41,17 @@ class LedgerService {
         if ($reasonFilter === '') {
             return 0;
         }
-        $query = $this->db->prepare('SELECT COUNT(*) as count FROM *PREFIX*reward_points WHERE `user` = ? AND reason LIKE ?');
-        $result = $query->execute([$userId, '%' . $reasonFilter . '%']);
-        $row = $result->fetch();
-        $query->closeCursor();
+        // iLike: ohne Groß-/Kleinschreibung auf allen Datenbanken (PostgreSQL unterscheidet sonst), % und _ maskiert
+        $qb = $this->db->getQueryBuilder();
+        $qb->select($qb->func()->count('*', 'count'))
+            ->from('reward_points')
+            ->where($qb->expr()->eq('user', $qb->createNamedParameter($userId)))
+            ->andWhere($qb->expr()->iLike('reason', $qb->createNamedParameter('%' . $this->db->escapeLikeParameter($reasonFilter) . '%')));
+        $result = $qb->executeQuery();
+        $count = (int)$result->fetchOne();
+        $result->closeCursor();
 
-        return $row ? (int)$row['count'] : 0;
+        return $count;
     }
     public function getUserActivities(string $userId, int $limit = 10): array {
         $query = $this->db->prepare('SELECT * FROM *PREFIX*reward_points WHERE `user` = ? ORDER BY date DESC LIMIT ' . $limit);

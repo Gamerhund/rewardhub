@@ -392,7 +392,8 @@
 		"Colleagues see your name and points on the leaderboard. You can hide yourself at any time.": "Kolleginnen und Kollegen sehen in der Rangliste deinen Namen und deine Punkte. Du kannst dich jederzeit ausblenden.",
 		"Show me on the leaderboard": "Mich in der Rangliste anzeigen",
 		"Hidden from the leaderboard": "In der Rangliste ausgeblendet",
-		"(hidden themselves)": "(hat sich selbst ausgeblendet)"
+		"(hidden themselves)": "(hat sich selbst ausgeblendet)",
+		"No rank yet": "Noch kein Rang"
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

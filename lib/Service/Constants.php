@@ -11,8 +11,10 @@ final class Constants {
     // Bonus-Aufgaben ohne Zeitraum, immer offen
     public const BONUS_SEASON = 'bonus';
     public const DATETIME_FORMAT = 'Y-m-d H:i:s';
-    // Glücksrad-Buchungen erkennt man am Text im Grund (seit 1.0 so gespeichert)
-    public const WHEEL_REASON_PATTERN = '%Glücksrad%';
+    // Glücksrad-Buchungen: „Glücksrad gewonnen: …“ / „Glücksrad gedreht: …“, gebucht von „System“.
+    // Nur am Anfang suchen, sonst zählen Belohnungen oder Schulungen mit „Glücksrad“ im Namen mit.
+    public const WHEEL_REASON_PATTERN = 'Glücksrad ge%';
+    public const SYSTEM_ADMIN = 'System';
     public const HOURS_SUFFIX = ' hours';
     public const SEASON_LABELS = [
         'spring' => 'Frühling', 'summer' => 'Sommer', 'autumn' => 'Herbst', 'winter' => 'Winter',

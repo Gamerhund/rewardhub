@@ -76,6 +76,26 @@ class TrainingService {
 
         return $trainings;
     }
+    /**
+     * Offene Schulungen für Mitarbeitende: ohne Teilnehmerliste und ohne Admin-ID,
+     * nur Belegung und ob der Benutzer selbst angemeldet ist.
+     */
+    public function getOpenTrainingsForUser(string $userId): array {
+        $trainings = [];
+        foreach ($this->getTrainings('open') as $training) {
+            $joined = false;
+            foreach ($training['participants'] as $participant) {
+                if ((string)$participant['user'] === $userId) {
+                    $joined = true;
+                    break;
+                }
+            }
+            unset($training['participants'], $training['admin']);
+            $training['joined'] = $joined;
+            $trainings[] = $training;
+        }
+        return $trainings;
+    }
     public function joinTraining(int $trainingId, string $userId): array {
         return $this->store->withLock('training:' . $trainingId, function () use ($trainingId, $userId) {
             return $this->joinTrainingLocked($trainingId, $userId);

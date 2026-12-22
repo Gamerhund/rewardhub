@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\RewardHub\Service;
 
+use OCP\IDateTimeZone;
 use OCP\IDBConnection;
 use OCP\IL10N;
 use OCP\IUserManager;
@@ -18,6 +19,7 @@ class SeasonalService {
         private Store $store,
         private LedgerService $ledger,
         private PointsService $points,
+        private IDateTimeZone $dateTimeZone,
     ) {
     }
 
@@ -25,12 +27,28 @@ class SeasonalService {
     private function l(): IL10N {
         return $this->l10n ??= $this->languages->getL10N();
     }
+    /** „Heute“ in der Zeitzone des Benutzers (sonst des Servers), nicht in UTC wie PHP in Nextcloud. */
+    private function today(): \DateTimeImmutable {
+        return new \DateTimeImmutable('today', $this->dateTimeZone->getTimeZone());
+    }
+    /**
+     * Eine Meldung zählt nur im aktuellen Zeitraum; saisonale Aufgaben kehren jedes Jahr wieder.
+     * claimed_at ist UTC, der Zeitraum gilt in Ortszeit: zwei Tage Puffer, die Meldung aus dem
+     * vorigen Zeitraum liegt ohnehin rund ein Jahr zurück.
+     */
+    private function isCurrentClaim(?string $claimedAt, ?array $window): bool {
+        if ($claimedAt === null || $claimedAt === '' || $window === null) {
+            return false;
+        }
+        $earliest = (new \DateTimeImmutable($window['opens_on']))->modify('-2 days')->format('Y-m-d');
+        return substr($claimedAt, 0, 10) >= $earliest;
+    }
 
     public function getSeasonalEventsForUser(string $userId): array {
-        $query = $this->db->prepare('SELECT e.*, c.status AS claim_status FROM *PREFIX*reward_seasonal_events e LEFT JOIN *PREFIX*reward_seasonal_claims c ON c.event_id = e.id AND c.`user` = ? WHERE e.enabled = 1 ORDER BY e.season ASC, e.door_number ASC, e.created_at ASC');
+        $query = $this->db->prepare('SELECT e.*, c.status AS claim_status, c.claimed_at AS claim_claimed_at FROM *PREFIX*reward_seasonal_events e LEFT JOIN *PREFIX*reward_seasonal_claims c ON c.event_id = e.id AND c.`user` = ? WHERE e.enabled = 1 ORDER BY e.season ASC, e.door_number ASC, e.created_at ASC');
         $result = $query->execute([$userId]);
         $events = [];
-        $today = (new \DateTimeImmutable('today'))->format('Y-m-d');
+        $today = $this->today()->format('Y-m-d');
         while ($row = $result->fetch()) {
             $season = (string)$row['season'];
             $doorNumber = (int)$row['door_number'];
@@ -48,7 +66,7 @@ class SeasonalService {
                 'opens_on' => $opensOn,
                 'closes_on' => $closesOn,
                 'is_open' => $opensOn !== '' && $today >= $opensOn && $today <= $closesOn,
-                'claim_status' => $row['claim_status'] ?? ''
+                'claim_status' => $this->isCurrentClaim($row['claim_claimed_at'] ?? null, $window) ? (string)$row['claim_status'] : ''
             ];
         }
         $query->closeCursor();
@@ -161,10 +179,12 @@ class SeasonalService {
     public function claimSeasonalEvent(int $eventId, string $userId): array {
         $event = $this->store->fetchRow('SELECT * FROM *PREFIX*reward_seasonal_events WHERE id = ? AND enabled = 1', [$eventId]);
         $existing = $event
-            ? $this->store->fetchRow('SELECT id, status FROM *PREFIX*reward_seasonal_claims WHERE event_id = ? AND `user` = ?', [$eventId, $userId])
+            ? $this->store->fetchRow('SELECT id, status, claimed_at FROM *PREFIX*reward_seasonal_claims WHERE event_id = ? AND `user` = ?', [$eventId, $userId])
             : false;
-        $error = $this->claimError($event, $existing);
-        if ($error === null && !$this->saveClaim($eventId, $userId, $existing)) {
+        // Meldung aus einem früheren Zeitraum (z. B. letztes Weihnachten) blockiert nicht
+        $current = $existing && $this->isCurrentClaim((string)$existing['claimed_at'], $this->getSeasonalWindow((string)$event['season'], (int)$event['door_number']));
+        $error = $this->claimError($event, $current ? $existing : false);
+        if ($error === null && !$this->saveClaim($eventId, $userId, $existing, $current)) {
             $error = $this->l()->t('Already submitted');
         }
         if ($error !== null) {
@@ -187,27 +207,31 @@ class SeasonalService {
     }
     private function isEventOpen(array $event): bool {
         $window = $this->getSeasonalWindow((string)$event['season'], (int)$event['door_number']);
-        $today = (new \DateTimeImmutable('today'))->format('Y-m-d');
+        $today = $this->today()->format('Y-m-d');
         return (bool)$window && $today >= $window['opens_on'] && $today <= $window['closes_on'];
     }
-    /** Abgelehnte Meldung wird neu eingereicht, sonst neu angelegt. false = gab es schon (paralleler Klick). */
-    private function saveClaim(int $eventId, string $userId, array|false $existing): bool {
+    /**
+     * Abgelehnte Meldung oder eine aus einem früheren Zeitraum wird neu eingereicht, sonst neu angelegt.
+     * false = jemand war schneller (paralleler Klick). Andere Datenbankfehler werden weitergeworfen.
+     */
+    private function saveClaim(int $eventId, string $userId, array|false $existing, bool $current): bool {
         $claimedAt = date(Constants::DATETIME_FORMAT);
         if ($existing) {
-            $update = $this->db->prepare('UPDATE *PREFIX*reward_seasonal_claims SET status = ?, claimed_at = ?, reviewed_at = NULL, reviewed_by = NULL WHERE id = ? AND status = ?');
-            $update->execute(['pending', $claimedAt, (int)$existing['id'], 'rejected']);
+            // bedingt auf den gelesenen Stand, damit zwei gleichzeitige Klicks nicht beide durchgehen
+            $update = $current
+                ? $this->db->prepare('UPDATE *PREFIX*reward_seasonal_claims SET status = ?, claimed_at = ?, reviewed_at = NULL, reviewed_by = NULL WHERE id = ? AND status = ?')
+                : $this->db->prepare('UPDATE *PREFIX*reward_seasonal_claims SET status = ?, claimed_at = ?, reviewed_at = NULL, reviewed_by = NULL WHERE id = ? AND claimed_at = ?');
+            $value = $current ? 'rejected' : (string)$existing['claimed_at'];
+            $updated = $update->execute(['pending', $claimedAt, (int)$existing['id'], $value])->rowCount();
             $update->closeCursor();
-            return true;
+            return $updated === 1;
         }
-        $insert = $this->db->prepare('INSERT INTO *PREFIX*reward_seasonal_claims (event_id, `user`, status, claimed_at, reviewed_at, reviewed_by) VALUES (?, ?, ?, ?, NULL, NULL)');
-        try {
-            $insert->execute([$eventId, $userId, 'pending', $claimedAt]);
-            return true;
-        } catch (\Throwable) {
-            return false;
-        } finally {
-            $insert->closeCursor();
-        }
+        return $this->store->insertUnique('reward_seasonal_claims', [
+            'event_id' => $eventId,
+            'user' => $userId,
+            'status' => 'pending',
+            'claimed_at' => $claimedAt,
+        ]);
     }
     public function reviewSeasonalClaim(int $claimId, bool $approve, string $adminId): array {
         $this->db->beginTransaction();
@@ -268,7 +292,7 @@ class SeasonalService {
         return ['success' => true, 'message' => $this->l()->t('Task deleted.')];
     }
     private function getSeasonalWindow(string $season, int $doorNumber = 0): ?array {
-        $today = new \DateTimeImmutable('today');
+        $today = $this->today();
         $timezone = $today->getTimezone();
         $year = (int)$today->format('Y');
         $month = (int)$today->format('n');

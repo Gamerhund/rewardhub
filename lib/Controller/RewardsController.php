@@ -180,8 +180,11 @@ class RewardsController extends Controller {
 
     #[NoAdminRequired]
     public function getTrainings(): DataResponse {
-        $trainings = $this->trainings->getTrainings('open');
-        return new DataResponse(['trainings' => $trainings]);
+        $user = $this->userSession->getUser();
+        if (!$user) {
+            return new DataResponse(['error' => $this->l()->t('Not logged in')], 401);
+        }
+        return new DataResponse(['trainings' => $this->trainings->getOpenTrainingsForUser($user->getUID())]);
     }
 
     #[NoAdminRequired]

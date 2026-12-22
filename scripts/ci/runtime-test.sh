@@ -244,6 +244,13 @@ before=$(points_of mitarbeiter)
 as_user POST /redeem "{\"rewardId\":$reward_id}"
 expect "Belohnung einlösen" "$STATUS" 200
 expect "Einlösen zieht Punkte ab" "$(points_of mitarbeiter)" "$((before - reward_cost))"
+STATUS=$(curl -s -o "$WORK/notifications" -w '%{http_code}' -u "mitarbeiter:$USER_PW" \
+	-H 'OCS-APIRequest: true' -H 'Accept: application/json' \
+	"http://127.0.0.1:${PORT}/ocs/v2.php/apps/notifications/api/v2/notifications?format=json")
+expect "Benachrichtigung zur Einlösung kommt an" "$(jq '[.ocs.data[] | select(.app == "rewardhub")] | length > 0' "$WORK/notifications" 2>/dev/null)" true
+curl -s -o "$WORK/navigation" -u "mitarbeiter:$USER_PW" -H 'OCS-APIRequest: true' -H 'Accept: application/json' \
+	"http://127.0.0.1:${PORT}/ocs/v2.php/core/navigation/apps?format=json"
+expect "Menüeintrag führt in die App" "$(jq -r '[.ocs.data[] | select(.id == "rewardhub") | .href | test("/apps/rewardhub/?$")] | first' "$WORK/navigation" 2>/dev/null)" true
 as_user POST /language '{"language":"de"}'
 as_user GET /activities
 expect "Verlauf auf Deutsch" "$(echo "$BODY" | jq '[.activities[].reason_label | select(startswith("Belohnung eingelöst: "))] | length > 0')" true
@@ -264,6 +271,14 @@ ok_count=$(cat "$WORK"/race-* | grep -c '^200$')
 expect "Nur eine von fünf gleichzeitigen Einlösungen klappt" "$ok_count" 1
 expect "Kontostand bleibt bei 0" "$(points_of kollegin)" 0
 
+echo "== Einlösen mit langer Benutzer-ID"
+LONG_UID="mitarbeiterin-mit-einer-sehr-langen-benutzerkennung-aus-ldap-01"
+docker exec -e "OC_PASS=$USER_PW" -u www-data "$NC" php occ user:add --password-from-env "$LONG_UID" >/dev/null
+as_admin POST /admin/award "{\"userId\":\"$LONG_UID\",\"points\":$reward_cost,\"reason\":\"Laufzeittest\"}"
+req "$LONG_UID" "$USER_PW" POST /redeem "{\"rewardId\":$reward_id}"
+expect "Einlösen mit ${#LONG_UID} Zeichen langer ID klappt" "$STATUS" 200
+expect "Lange ID: Punkte genau einmal abgezogen" "$(points_of "$LONG_UID")" 0
+
 echo "== Schulung gleichzeitig abschließen"
 # Fünf Abschlüsse gleichzeitig: genau einer zahlt aus, niemand bekommt doppelt Punkte.
 as_admin POST /admin/trainings '{"title":"Laufzeittest","points":90,"maxParticipants":5,"distribution":"equal"}'
@@ -272,6 +287,9 @@ training_id=$(echo "$BODY" | jq -r '.id')
 as_user POST "/trainings/$training_id/join"; expect "Mitarbeiter meldet sich an" "$STATUS" 200
 as_user2 POST "/trainings/$training_id/join"; expect "Kollegin meldet sich an" "$STATUS" 200
 as_user POST "/trainings/$training_id/join"; expect "Doppelte Anmeldung wird abgelehnt" "$STATUS" 400
+as_user GET /trainings
+expect "Schulungsliste ohne Teilnehmer- und Admin-IDs" "$(echo "$BODY" | jq '[.trainings[] | select(has("participants") or has("admin"))] | length')" 0
+expect "Schulungsliste zeigt: angemeldet" "$(echo "$BODY" | jq --argjson id "$training_id" '[.trainings[] | select(.id == $id)][0].joined')" true
 user_before=$(points_of mitarbeiter)
 user2_before=$(points_of kollegin)
 for i in 1 2 3 4 5; do
@@ -291,6 +309,7 @@ echo "== Rangliste und Datenschutz"
 as_user GET /leaderboard
 expect "Rangliste enthält keine Benutzer-IDs" "$(echo "$BODY" | jq '[.leaderboard[] | select(has("uid"))] | length')" 0
 expect "Eigener Eintrag ist markiert" "$(echo "$BODY" | jq '[.leaderboard[] | select(.self == true)] | length')" 1
+expect "Konten ohne Punkte stehen nicht in der Rangliste" "$(echo "$BODY" | jq '[.leaderboard[] | select(.user == "admin")] | length')" 0
 board_size=$(echo "$BODY" | jq '.leaderboard | length')
 as_user POST /leaderboard/visibility '{"hidden":true}'
 expect "Mitarbeiter blendet sich selbst aus" "$STATUS" 200
@@ -300,6 +319,10 @@ as_user GET /summary
 expect "Übersicht zeigt: ausgeblendet" "$(echo "$BODY" | jq -r '.leaderboard_hidden')" true
 expect "Ohne Platzierung, solange ausgeblendet" "$(echo "$BODY" | jq -r '.rank')" null
 as_user POST /leaderboard/visibility '{"hidden":false}'
+as_admin POST /admin/config '{"key":"leaderboard_enabled","value":"0"}'
+as_user GET /summary
+expect "Keine Platzierung bei abgeschalteter Rangliste" "$(echo "$BODY" | jq -r '.rank')" null
+as_admin POST /admin/config '{"key":"leaderboard_enabled","value":"1"}'
 as_user2 GET /leaderboard
 expect "Wieder eingeblendet" "$(echo "$BODY" | jq '.leaderboard | length')" "$board_size"
 

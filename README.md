@@ -19,7 +19,7 @@ Gamification für Nextcloud – Punkte, Ränge, Glücksrad und Belohnungen für 
 | **Ränge** | Beliebig viele Stufen mit eigenen Namen und Punktgrenzen |
 | **Glücksrad** | Mindestpunktzahl, Abklingzeit und Preise frei konfigurierbar |
 | **Punkte-Shop** | Belohnungen definieren, gegen Punkte einlösen |
-| **Rangliste** | Zeigt alle echten Nextcloud-Benutzer; abschaltbar, Admins blenden Einzelne aus, jeder kann sich selbst ausblenden |
+| **Rangliste** | Zeigt alle, die schon Punkte bekommen haben; abschaltbar, Admins blenden Einzelne aus, jeder kann sich selbst ausblenden |
 | **Abzeichen** | Automatisch vergeben, sobald eine Bedingung erfüllt ist – inkl. Benachrichtigung |
 | **Dashboard-Widget** | Rangliste, Glücksrad und Belohnungen auf einen Blick |
 | **Saisonales Design** | Ostern, Halloween, Weihnachten, Silvester, Neujahr und Jahreszeiten wechseln automatisch – mit passenden Motiven (Tannen, Schneeflocken, Osterhase, Kürbisse …) und komplett eingefärbtem Dashboard-Widget; global oder einzeln abschaltbar |
@@ -51,7 +51,7 @@ Bonus-Aufgaben gelten standardmäßig ganzjährig. Unter „Erweitert“ lassen 
 
 | Wer | Sieht was |
 |---|---|
-| Alle Mitarbeitenden | In der Rangliste Anzeigename und Punktestand der anderen, keine Benutzer-IDs. Wer sich in den persönlichen Einstellungen ausblendet oder vom Admin ausgeblendet wird, erscheint dort nicht. |
+| Alle Mitarbeitenden | In der Rangliste Anzeigename und Punktestand aller, die schon Punkte bekommen haben, keine Benutzer-IDs. Wer sich in den persönlichen Einstellungen ausblendet oder vom Admin ausgeblendet wird, erscheint dort nicht. Bei Schulungen nur die Zahl der Plätze, nicht wer angemeldet ist. |
 | Jeder für sich | Eigene Punkte, eigener Verlauf, eigene Abzeichen |
 | Admins | Alle Punktestände und Buchungen; Einlösungen kommen als Benachrichtigung |
 

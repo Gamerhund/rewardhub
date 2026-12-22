@@ -416,7 +416,7 @@ async function spinWheel() {
 }
 
 function formatDate(dateString) {
-	const date = new Date(String(dateString || '').replace(' ', 'T'));
+	const date = window.RewardHubDomain.parseServerDate(dateString);
 	if (Number.isNaN(date.getTime())) return dateString || '';
 	return date.toLocaleString(window.RewardHubL10n.locale, {
 		day: '2-digit',

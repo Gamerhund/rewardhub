@@ -66,6 +66,7 @@ function renderSummaryHeader(data) {
 }
 
 function leaderboardStatusText(data) {
+	if (data.leaderboard_enabled === false) return '';
 	if (data.leaderboard_hidden) return rhT('Hidden from the leaderboard');
 	if (data.rank) return rhT('Leaderboard position: #{rank}', { rank: data.rank });
 	return rhT('Not on the leaderboard yet');
@@ -197,13 +198,12 @@ function renderPersonalTrainings() {
 		return;
 	}
 	const order = document.getElementById('rewardhub-personal-trainings-sort')?.value || 'newest';
-	const user = (window.OC && OC.getCurrentUser) ? OC.getCurrentUser().uid : '';
 	container.innerHTML = '';
 	window.RewardHubDomain.sortTrainings(personalTrainings, order).forEach(training => {
 		const card = document.createElement('div');
 		card.className = 'rewardhub-admin-reward-item';
 		card.style.cssText = 'flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 10px;';
-		const isJoined = Array.isArray(training.participants) && training.participants.some(participant => participant.user === user);
+		const isJoined = training.joined === true;
 		const isFull = Number(training.current_participants) >= Number(training.max_participants);
 		const disabled = isJoined || isFull;
 		let buttonText = rhT('Join');
@@ -298,7 +298,7 @@ async function redeemReward(rewardId, rewardName, pointsCost) {
 
 function formatDate(dateString) {
 	if (!dateString) return '-';
-	const date = new Date(String(dateString).replace(' ', 'T'));
+	const date = window.RewardHubDomain.parseServerDate(dateString);
 	if (Number.isNaN(date.getTime())) return dateString;
 	return date.toLocaleString(window.RewardHubL10n.locale, {
 		day: '2-digit',

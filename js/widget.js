@@ -138,7 +138,13 @@ function setupWidget(container) {
 	void loadWidgetData();
 	if (!widgetState.initialized) {
 		widgetState.initialized = true;
-		setInterval(loadWidgetData, 30000);
+		// im Hintergrund-Tab nicht abfragen, beim Zurückkehren sofort aktualisieren
+		setInterval(() => {
+			if (!document.hidden) void loadWidgetData();
+		}, 60000);
+		document.addEventListener('visibilitychange', () => {
+			if (!document.hidden) void loadWidgetData();
+		});
 	}
 }
 

@@ -11,6 +11,7 @@ class SummaryService {
         private PointsService $points,
         private ShopService $shop,
         private WheelService $wheel,
+        private ConfigService $config,
     ) {
     }
 
@@ -28,7 +29,9 @@ class SummaryService {
             }
         }
 
-        $leaderboard = $this->points->getLeaderboard($userId);
+        // keine Platzierung, wenn der Admin die Rangliste abgeschaltet hat
+        $leaderboardEnabled = $this->config->getConfig('leaderboard_enabled', '1') === '1';
+        $leaderboard = $leaderboardEnabled ? $this->points->getLeaderboard($userId) : [];
         $userRank = null;
         foreach ($leaderboard as $entry) {
             if ($entry['self']) {
@@ -44,6 +47,7 @@ class SummaryService {
             'next_goal' => $this->points->getNextGoal($points),
             'badges' => $badges,
             'rank' => $userRank,
+            'leaderboard_enabled' => $leaderboardEnabled,
             'leaderboard_hidden' => $this->points->isOptedOut($userId),
             'last_received' => $lastReceived,
             'activities' => $activities,

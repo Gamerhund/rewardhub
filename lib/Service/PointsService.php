@@ -47,7 +47,8 @@ class PointsService {
         $this->badges->checkAndAwardNewBadges($userId);
     }
     public function getUserLevel(int $points): array {
-        $query = $this->db->prepare('SELECT * FROM *PREFIX*reward_levels ORDER BY level_order ASC');
+        // nach Schwelle sortiert, nicht nach Reihenfolge im Formular
+        $query = $this->db->prepare('SELECT * FROM *PREFIX*reward_levels ORDER BY min_points ASC, level_order ASC');
         $result = $query->execute([]);
         $levels = [];
         while ($row = $result->fetch()) {
@@ -61,6 +62,11 @@ class PointsService {
 
         if (empty($levels)) {
             return ['name' => $this->l()->t('No rank configured'), 'order' => 0, 'next_level' => null];
+        }
+
+        // unter der ersten Schwelle (z. B. nach einem Abzug): noch kein Rang, die erste Stufe ist das Ziel
+        if ($points < $levels[0]['min_points']) {
+            return ['name' => $this->l()->t('No rank yet'), 'order' => 0, 'next_level' => $levels[0]];
         }
 
         $currentLevel = $levels[0];
@@ -96,23 +102,37 @@ class PointsService {
 
         return ['goal' => null, 'remaining' => 0, 'level_name' => null];
     }
-    public function getAllUsersWithStats(): array {
+    /** @return array<string, int> Punktestand je Benutzer, nur wer schon Buchungen hat */
+    private function pointsByUser(): array {
         $query = $this->db->prepare('SELECT `user`, SUM(points) as total FROM *PREFIX*reward_points GROUP BY `user`');
         $result = $query->execute([]);
         $pointsByUser = [];
         while ($row = $result->fetch()) {
-            $pointsByUser[$row['user']] = (int)$row['total'];
+            $pointsByUser[(string)$row['user']] = (int)$row['total'];
         }
         $query->closeCursor();
-
+        return $pointsByUser;
+    }
+    /** @return array<string, true> vom Admin ausgeblendet */
+    private function hiddenUsers(): array {
         $hiddenQuery = $this->db->prepare('SELECT `user` FROM *PREFIX*reward_hidden_users');
         $hiddenResult = $hiddenQuery->execute([]);
         $hiddenUsers = [];
         while ($row = $hiddenResult->fetch()) {
-            $hiddenUsers[$row['user']] = true;
+            $hiddenUsers[(string)$row['user']] = true;
         }
         $hiddenQuery->closeCursor();
-        $optedOut = array_fill_keys($this->config->getUsersForUserValue(self::APP, self::OPT_OUT_KEY, '1'), true);
+        return $hiddenUsers;
+    }
+    /** @return array<string, true> selbst ausgeblendet */
+    private function optedOutUsers(): array {
+        return array_fill_keys($this->config->getUsersForUserValue(self::APP, self::OPT_OUT_KEY, '1'), true);
+    }
+    /** Alle Konten für die Admin-Verwaltung (Punkte vergeben, ausblenden). */
+    public function getAllUsersWithStats(): array {
+        $pointsByUser = $this->pointsByUser();
+        $hiddenUsers = $this->hiddenUsers();
+        $optedOut = $this->optedOutUsers();
 
         $users = [];
         $this->userManager->callForAllUsers(function ($user) use (&$users, $pointsByUser, $hiddenUsers, $optedOut) {
@@ -174,22 +194,36 @@ class PointsService {
      * Öffentliche Rangliste: nur Anzeigename und Punkte. Die Benutzer-ID geht nicht raus,
      * stattdessen markiert „self“ den Eintrag des anfragenden Benutzers.
      */
+    /**
+     * Nur wer schon Punkte bekommen hat, nicht alle Konten der Instanz: Das umgeht nicht die
+     * Nextcloud-Einstellungen gegen das Auflisten von Benutzern und bleibt bei vielen Konten schnell.
+     */
     public function getLeaderboard(?string $viewerUid = null): array {
-        $users = $this->getAllUsersWithStats();
-        $leaderboard = [];
-        $rank = 1;
-        foreach ($users as $user) {
-            if ($user['hidden'] || $user['self_hidden'] || !$user['enabled']) {
+        $hiddenUsers = $this->hiddenUsers();
+        $optedOut = $this->optedOutUsers();
+        $entries = [];
+        foreach ($this->pointsByUser() as $uid => $points) {
+            $uid = (string)$uid; // PHP macht aus numerischen IDs (z. B. LDAP-Personalnummern) int-Schlüssel
+            if (isset($hiddenUsers[$uid]) || isset($optedOut[$uid])) {
                 continue;
             }
+            $user = $this->userManager->get($uid);
+            if ($user === null || !$user->isEnabled()) {
+                continue;
+            }
+            $entries[] = ['uid' => $uid, 'user' => $user->getDisplayName(), 'points' => $points];
+        }
+        usort($entries, fn ($a, $b) => [$b['points'], $a['user']] <=> [$a['points'], $b['user']]);
+
+        $leaderboard = [];
+        foreach ($entries as $index => $entry) {
             $leaderboard[] = [
-                'rank' => $rank++,
-                'user' => $user['displayName'],
-                'points' => $user['points'],
-                'self' => $viewerUid !== null && $user['uid'] === $viewerUid,
+                'rank' => $index + 1,
+                'user' => $entry['user'],
+                'points' => $entry['points'],
+                'self' => $viewerUid !== null && $entry['uid'] === $viewerUid,
             ];
         }
-
         return $leaderboard;
     }
 }

@@ -5,6 +5,15 @@ Alle nennenswerten Änderungen an RewardHub stehen hier. Format angelehnt an [Ke
 ## [1.10.6] - 2026-12-22
 
 ### Behoben
+- Benachrichtigungen (Abzeichen, Einlösungen) wurden von Nextcloud verworfen, weil das Icon keine absolute URL war
+- App-Menü und Link im Dashboard-Widget zeigten seit 1.10.3 ins Leere; sie führen wieder auf die Hauptseite
+- Glücksrad-Abklingzeit zählt nur noch echte Drehungen, nicht Belohnungen oder Schulungen mit „Glücksrad“ im Namen
+- Rang: Stufen werden nach Punktgrenze sortiert; unter der ersten Stufe (z. B. nach einem Abzug) steht „Noch kein Rang“ statt „Höchste Stufe erreicht“
+- Einlösen mit langen Benutzer-IDs (über 53 Zeichen) brach nach dem Abbuchen ab; ein Fehler bei der Benachrichtigung lässt Einlösen oder Punktevergabe nicht mehr scheitern
+- Abzeichen „bestimmter Grund“ unterscheidet auf PostgreSQL nicht mehr nach Groß- und Kleinschreibung
+- Zeitstempel werden in Ortszeit angezeigt (der Server speichert UTC); Türchen und Zeiträume öffnen nach der Zeitzone des Benutzers
+- Saisonale Aufgaben kehren jedes Jahr wieder: Eine Meldung aus dem Vorjahr blockiert nicht mehr
+- Bonus melden: Datenbankfehler werden nicht mehr als „schon gemeldet“ verschluckt
 - Schulung abschließen ist jetzt alles oder nichts: Punkte und Status werden in einer Transaktion gebucht, die zuerst den Status umsetzt. Bricht die Anfrage mittendrin ab, wird nichts gebucht; ein zweiter Abschluss zahlt nicht erneut aus, auch nicht gleichzeitig
 - Bonus-Freigabe: Abzeichen und Benachrichtigungen erst nach dem Speichern, nicht mehr für zurückgerollte Buchungen
 - Sperren gibt nur noch ihr Besitzer frei; eine verspätete Anfrage löscht nicht mehr die Sperre einer anderen. Hängengebliebene Sperren gelten erst nach 5 statt 1 Minute als verwaist
@@ -12,9 +21,13 @@ Alle nennenswerten Änderungen an RewardHub stehen hier. Format angelehnt an [Ke
 ### Hinzugefügt
 - Jeder kann sich in den persönlichen Einstellungen selbst aus der Rangliste ausblenden; Admins sehen das in der Benutzerliste
 - Datenschutz-Abschnitt in der README
-- Laufzeittest: fünf gleichzeitige Schulungsabschlüsse, Rangliste ohne Benutzer-IDs, selbst ausblenden
+- Laufzeittest: fünf gleichzeitige Schulungsabschlüsse, Rangliste ohne Benutzer-IDs und ohne Konten ohne Punkte, selbst ausblenden, Benachrichtigung kommt an, Menüeintrag, Schulungsliste ohne IDs, Einlösen mit langer Benutzer-ID
 
 ### Geändert
+- Rangliste zeigt nur noch, wer schon Punkte bekommen hat, statt alle Konten der Instanz; schneller bei vielen Benutzern
+- Schulungsliste für Mitarbeitende ohne Teilnehmer- und Admin-IDs, nur Belegung und „angemeldet“
+- Persönliche Übersicht zeigt keine Platzierung, wenn die Rangliste abgeschaltet ist
+- Dashboard-Widget fragt alle 60 statt 30 Sekunden nach und gar nicht, solange der Tab im Hintergrund ist
 - Die Rangliste schickt keine Benutzer-IDs mehr an Mitarbeitende, nur Anzeigename, Punkte und eine Markierung für den eigenen Eintrag
 - SECURITY.md: CodeQL-Abschnitt aktualisiert, Transaktionen beschrieben
 
