@@ -46,24 +46,12 @@ async function loadSummary() {
 function renderSummaryHeader(data) {
 	const pts = document.getElementById('rewardhub-points');
 	const lvl = document.getElementById('rewardhub-level');
-	const rankBadge = document.getElementById('rewardhub-rank-badge');
 	const progFill = document.getElementById('rewardhub-progress-fill');
 	const progText = document.getElementById('rewardhub-progress-text');
 
 	if (pts) pts.textContent = data.points;
 	if (lvl) lvl.textContent = rhT('Rank: {level}', { level: data.level });
-	if (rankBadge) {
-		if (data.leaderboard_hidden) {
-			rankBadge.textContent = rhT('Hidden from the leaderboard');
-		} else {
-			rankBadge.textContent = data.rank ? rhT('Leaderboard position: #{rank}', { rank: data.rank }) : rhT('Not on the leaderboard yet');
-		}
-	}
-	const visible = document.getElementById('rewardhub-leaderboard-visible');
-	if (visible) {
-		visible.checked = !data.leaderboard_hidden;
-		visible.disabled = false;
-	}
+	renderLeaderboardStatus(data);
 
 	if (data.next_goal?.goal) {
 		const goal = data.next_goal.goal;
@@ -74,6 +62,22 @@ function renderSummaryHeader(data) {
 	} else {
 		if (progFill) progFill.style.width = '100%';
 		if (progText) progText.textContent = rhT('Highest rank reached!') + ' 🏆';
+	}
+}
+
+function leaderboardStatusText(data) {
+	if (data.leaderboard_hidden) return rhT('Hidden from the leaderboard');
+	if (data.rank) return rhT('Leaderboard position: #{rank}', { rank: data.rank });
+	return rhT('Not on the leaderboard yet');
+}
+
+function renderLeaderboardStatus(data) {
+	const rankBadge = document.getElementById('rewardhub-rank-badge');
+	if (rankBadge) rankBadge.textContent = leaderboardStatusText(data);
+	const visible = document.getElementById('rewardhub-leaderboard-visible');
+	if (visible) {
+		visible.checked = !data.leaderboard_hidden;
+		visible.disabled = false;
 	}
 }
 
