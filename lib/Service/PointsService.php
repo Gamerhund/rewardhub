@@ -11,6 +11,7 @@ use OCP\IUserManager;
 
 class PointsService {
     /** Benutzereinstellung: „1“ = will nicht in der Rangliste stehen */
+    private const APP = 'rewardhub';
     private const OPT_OUT_KEY = 'leaderboard_hidden';
 
     private ?IL10N $l10n = null;
@@ -111,7 +112,7 @@ class PointsService {
             $hiddenUsers[$row['user']] = true;
         }
         $hiddenQuery->closeCursor();
-        $optedOut = array_fill_keys($this->config->getUsersForUserValue('rewardhub', self::OPT_OUT_KEY, '1'), true);
+        $optedOut = array_fill_keys($this->config->getUsersForUserValue(self::APP, self::OPT_OUT_KEY, '1'), true);
 
         $users = [];
         $this->userManager->callForAllUsers(function ($user) use (&$users, $pointsByUser, $hiddenUsers, $optedOut) {
@@ -159,14 +160,14 @@ class PointsService {
         $this->setUserHidden($uid, !$currentlyHidden);
     }
     public function isOptedOut(string $uid): bool {
-        return $this->config->getUserValue($uid, 'rewardhub', self::OPT_OUT_KEY, '') === '1';
+        return $this->config->getUserValue($uid, self::APP, self::OPT_OUT_KEY, '') === '1';
     }
     /** Mitarbeiter blendet sich selbst aus der Rangliste aus (unabhängig vom Ausblenden durch den Admin). */
     public function setOptedOut(string $uid, bool $optOut): void {
         if ($optOut) {
-            $this->config->setUserValue($uid, 'rewardhub', self::OPT_OUT_KEY, '1');
+            $this->config->setUserValue($uid, self::APP, self::OPT_OUT_KEY, '1');
         } else {
-            $this->config->deleteUserValue($uid, 'rewardhub', self::OPT_OUT_KEY);
+            $this->config->deleteUserValue($uid, self::APP, self::OPT_OUT_KEY);
         }
     }
     /**

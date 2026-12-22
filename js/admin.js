@@ -169,9 +169,12 @@ function renderUsers() {
 		sorted.forEach((user, index) => {
 			const item = document.createElement('div');
 			item.className = 'rewardhub-admin-leaderboard-item' + (user.hidden ? ' rewardhub-user-hidden' : '');
+			const selfHidden = user.self_hidden
+				? ' <span class="rewardhub-self-hidden">' + escapeHtml(rhT('(hidden themselves)')) + '</span>'
+				: '';
 			item.innerHTML = `
 				<div class="rewardhub-admin-leaderboard-rank">#${index + 1}</div>
-				<div class="rewardhub-admin-leaderboard-user">${escapeHtml(user.displayName)}${user.self_hidden ? ` <span class="rewardhub-self-hidden">${escapeHtml(rhT('(hidden themselves)'))}</span>` : ''}</div>
+				<div class="rewardhub-admin-leaderboard-user">${escapeHtml(user.displayName)}${selfHidden}</div>
 				<div class="rewardhub-admin-leaderboard-points">${escapeHtml(user.points)} P</div>
 				<button type="button" class="rewardhub-eye-toggle" data-uid="${escapeHtml(user.uid)}">${escapeHtml(user.hidden ? rhT('Show') : rhT('Hide'))}</button>
 			`;
