@@ -388,7 +388,11 @@
 		"{points} P": "{points} P",
 		"{points} P total | max. {max} participants | mode: {mode}": "{points} P gesamt | max. {max} Teilnehmer | Modus: {mode}",
 		"{points} points ({level})": "{points} Punkte ({level})",
-		"{points} points required": "{points} Punkte erforderlich"
+		"{points} points required": "{points} Punkte erforderlich",
+		"Colleagues see your name and points on the leaderboard. You can hide yourself at any time.": "Kolleginnen und Kollegen sehen in der Rangliste deinen Namen und deine Punkte. Du kannst dich jederzeit ausblenden.",
+		"Show me on the leaderboard": "Mich in der Rangliste anzeigen",
+		"Hidden from the leaderboard": "In der Rangliste ausgeblendet",
+		"(hidden themselves)": "(hat sich selbst ausgeblendet)"
 	},
 	"pluralForm": "nplurals=2; plural=(n != 1);"
 }

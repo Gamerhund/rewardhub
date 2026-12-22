@@ -235,15 +235,19 @@ class SeasonalService {
                 $door = (int)$claim['door_number'];
                 $reason = 'Bonus: ' . $claim['title'];
                 $comment = $door > 0 ? 'Tag ' . $door : Constants::SEASON_LABELS[$claim['season']] ?? $claim['season'];
-                $this->points->awardPoints($claim['user'], (int)$claim['points'], $reason, $adminId, $comment);
+                $this->points->recordPoints($claim['user'], (int)$claim['points'], $reason, $adminId, $comment);
             }
 
             $this->db->commit();
-            return ['success' => true, 'message' => $approve ? $this->l()->t('Points credited.') : $this->l()->t('Submission rejected.')];
         } catch (\Throwable $e) {
             $this->db->rollBack();
             throw $e;
         }
+        // Abzeichen erst nach dem Commit, damit keine Benachrichtigung zu einer zurückgerollten Buchung rausgeht
+        if ($approve && (int)$claim['points'] > 0) {
+            $this->points->refreshBadges($claim['user']);
+        }
+        return ['success' => true, 'message' => $approve ? $this->l()->t('Points credited.') : $this->l()->t('Submission rejected.')];
     }
     public function deleteSeasonalEvent(int $eventId): array {
         $countQuery = $this->db->prepare('SELECT COUNT(*) AS count FROM *PREFIX*reward_seasonal_claims WHERE event_id = ?');

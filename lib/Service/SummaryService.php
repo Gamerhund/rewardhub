@@ -28,10 +28,10 @@ class SummaryService {
             }
         }
 
-        $leaderboard = $this->points->getLeaderboard();
+        $leaderboard = $this->points->getLeaderboard($userId);
         $userRank = null;
         foreach ($leaderboard as $entry) {
-            if ($entry['uid'] === $userId) {
+            if ($entry['self']) {
                 $userRank = $entry['rank'];
                 break;
             }
@@ -44,6 +44,7 @@ class SummaryService {
             'next_goal' => $this->points->getNextGoal($points),
             'badges' => $badges,
             'rank' => $userRank,
+            'leaderboard_hidden' => $this->points->isOptedOut($userId),
             'last_received' => $lastReceived,
             'activities' => $activities,
             'rewards' => $this->shop->getRewards(),

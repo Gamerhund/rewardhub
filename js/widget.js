@@ -8,7 +8,6 @@ function escapeHtml(value) {
 }
 
 let widgetState = {
-	currentUser: (window.OC && OC.getCurrentUser) ? OC.getCurrentUser().uid : '',
 	userPoints: 0,
 	wheelStatus: null,
 	cooldownTimer: null,
@@ -277,7 +276,7 @@ async function loadLeaderboard() {
 			data.leaderboard.forEach(entry => {
 				const row = document.createElement('div');
 				row.className = 'rewardhub-widget-rank-row';
-				if (entry.uid === widgetState.currentUser) {
+				if (entry.self) {
 					row.classList.add('is-current-user');
 				}
 

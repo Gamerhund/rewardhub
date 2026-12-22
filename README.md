@@ -1,7 +1,7 @@
 # 🏆 RewardHub
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPLv3-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-1.10.5-green.svg)](appinfo/info.xml)
+[![Version](https://img.shields.io/badge/Version-1.10.6-green.svg)](appinfo/info.xml)
 [![Nextcloud](https://img.shields.io/badge/Nextcloud-33--35-0082C9.svg)](https://nextcloud.com)
 [![CI](https://github.com/Gamerhund/rewardhub/actions/workflows/ci.yml/badge.svg)](https://github.com/Gamerhund/rewardhub/actions/workflows/ci.yml)
 [![Security](https://github.com/Gamerhund/rewardhub/actions/workflows/security.yml/badge.svg)](https://github.com/Gamerhund/rewardhub/actions/workflows/security.yml)
@@ -19,7 +19,7 @@ Gamification für Nextcloud – Punkte, Ränge, Glücksrad und Belohnungen für 
 | **Ränge** | Beliebig viele Stufen mit eigenen Namen und Punktgrenzen |
 | **Glücksrad** | Mindestpunktzahl, Abklingzeit und Preise frei konfigurierbar |
 | **Punkte-Shop** | Belohnungen definieren, gegen Punkte einlösen |
-| **Rangliste** | Zeigt alle echten Nextcloud-Benutzer, einzelne ausblendbar |
+| **Rangliste** | Zeigt alle echten Nextcloud-Benutzer; abschaltbar, Admins blenden Einzelne aus, jeder kann sich selbst ausblenden |
 | **Abzeichen** | Automatisch vergeben, sobald eine Bedingung erfüllt ist – inkl. Benachrichtigung |
 | **Dashboard-Widget** | Rangliste, Glücksrad und Belohnungen auf einen Blick |
 | **Saisonales Design** | Ostern, Halloween, Weihnachten, Silvester, Neujahr und Jahreszeiten wechseln automatisch – mit passenden Motiven (Tannen, Schneeflocken, Osterhase, Kürbisse …) und komplett eingefärbtem Dashboard-Widget; global oder einzeln abschaltbar |
@@ -46,6 +46,16 @@ Gamification für Nextcloud – Punkte, Ränge, Glücksrad und Belohnungen für 
 Ränge, Belohnungen, Glücksrad-Preise und Abzeichen-Bedingungen lassen sich unter **Administration → RewardHub** anpassen. Unter **Bonus** legst du Aufgaben mit freiem Text an; sie erscheinen erst, wenn du **Bonus für Mitarbeitende anzeigen** einschaltest, und werden erst nach deiner Bestätigung vergütet. Die saisonalen Designs schalten automatisch nach Kalenderdatum um und lassen sich global oder einzeln unter **Allgemeine Einstellungen → Design** abschalten.
 
 Bonus-Aufgaben gelten standardmäßig ganzjährig. Unter „Erweitert“ lassen sie sich auf einen Zeitraum beschränken (z. B. Weihnachten 1.–26. Dezember, Ostern Karfreitag bis Ostermontag, Halloween 24. Oktober bis 1. November) und dort auf einen bestimmten Tag legen.
+
+### Datenschutz
+
+| Wer | Sieht was |
+|---|---|
+| Alle Mitarbeitenden | In der Rangliste Anzeigename und Punktestand der anderen, keine Benutzer-IDs. Wer sich in den persönlichen Einstellungen ausblendet oder vom Admin ausgeblendet wird, erscheint dort nicht. |
+| Jeder für sich | Eigene Punkte, eigener Verlauf, eigene Abzeichen |
+| Admins | Alle Punktestände und Buchungen; Einlösungen kommen als Benachrichtigung |
+
+Die Rangliste lässt sich unter **Allgemeine Einstellungen** ganz abschalten. RewardHub speichert nur, was für Punkte, Verlauf und Einlösungen nötig ist, alles in der Nextcloud-Datenbank. Nichts geht an Dritte.
 
 | Dokumentation | Für wen |
 |---|---|

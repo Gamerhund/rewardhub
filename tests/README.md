@@ -29,6 +29,8 @@ installiert die App und spielt über HTTP durch:
 - Eingabeprüfung (0 Punkte, unbekannter Benutzer, unbekannte Belohnung)
 - Punkte vergeben, Glücksrad mit Einmal-Token und Abklingzeit, Einlösen
 - fünf gleichzeitige Einlösungen mit Guthaben für genau eine
+- fünf gleichzeitige Schulungsabschlüsse: genau einer zahlt aus, jeder Teilnehmer bekommt seinen Anteil einmal
+- Rangliste ohne Benutzer-IDs, selbst ausblenden und wieder einblenden
 - Sprache: Auswahl Deutsch/Englisch, Fehlermeldungen und Verlauf in der gewählten Sprache, unbekannte Sprache abgelehnt
 - Bonus: standardmäßig aus, einschalten, melden, doppelt melden, bestätigen
 - App aus- und wieder einschalten, Daten bleiben

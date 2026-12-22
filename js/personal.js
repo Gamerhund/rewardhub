@@ -12,6 +12,8 @@ let personalTrainings = [];
 document.addEventListener('DOMContentLoaded', function() {
 	const sort = document.getElementById('rewardhub-personal-trainings-sort');
 	if (sort) sort.addEventListener('change', renderPersonalTrainings);
+	const visible = document.getElementById('rewardhub-leaderboard-visible');
+	if (visible) visible.addEventListener('change', () => void saveLeaderboardVisibility(visible));
 	void loadPersonalData();
 });
 
@@ -51,7 +53,16 @@ function renderSummaryHeader(data) {
 	if (pts) pts.textContent = data.points;
 	if (lvl) lvl.textContent = rhT('Rank: {level}', { level: data.level });
 	if (rankBadge) {
-		rankBadge.textContent = data.rank ? rhT('Leaderboard position: #{rank}', { rank: data.rank }) : rhT('Not on the leaderboard yet');
+		if (data.leaderboard_hidden) {
+			rankBadge.textContent = rhT('Hidden from the leaderboard');
+		} else {
+			rankBadge.textContent = data.rank ? rhT('Leaderboard position: #{rank}', { rank: data.rank }) : rhT('Not on the leaderboard yet');
+		}
+	}
+	const visible = document.getElementById('rewardhub-leaderboard-visible');
+	if (visible) {
+		visible.checked = !data.leaderboard_hidden;
+		visible.disabled = false;
 	}
 
 	if (data.next_goal?.goal) {
@@ -234,6 +245,25 @@ async function joinTraining(id, title) {
 	} catch (e) {
 		console.error('RewardHub:', e);
 		alert(rhT('Registration failed'));
+	}
+}
+
+async function saveLeaderboardVisibility(checkbox) {
+	checkbox.disabled = true;
+	try {
+		const res = await rhFetch(OC.generateUrl('/apps/rewardhub/leaderboard/visibility'), {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ hidden: !checkbox.checked })
+		});
+		if (!res.ok) throw new Error('HTTP ' + res.status);
+		await loadSummary();
+	} catch (error) {
+		console.error('RewardHub:', error);
+		checkbox.checked = !checkbox.checked;
+		alert(rhT('Saving failed'));
+	} finally {
+		checkbox.disabled = false;
 	}
 }
 

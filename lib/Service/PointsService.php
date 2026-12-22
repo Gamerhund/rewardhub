@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace OCA\RewardHub\Service;
 
+use OCP\IConfig;
 use OCP\IDBConnection;
 use OCP\IL10N;
 use OCP\IUserManager;
 
 class PointsService {
+    /** Benutzereinstellung: „1“ = will nicht in der Rangliste stehen */
+    private const OPT_OUT_KEY = 'leaderboard_hidden';
+
     private ?IL10N $l10n = null;
 
     public function __construct(
@@ -16,6 +20,7 @@ class PointsService {
         private IUserManager $userManager,
         private LanguageService $languages,
         private BadgeService $badges,
+        private IConfig $config,
     ) {
     }
 
@@ -25,14 +30,20 @@ class PointsService {
     }
 
     public function awardPoints(string $userId, int $points, string $reason, string $adminId, ?string $comment = null): void {
+        $this->recordPoints($userId, $points, $reason, $adminId, $comment);
+        if ($points > 0) {
+            $this->refreshBadges($userId);
+        }
+    }
+    /** Nur die Buchung, ohne Abzeichen und Benachrichtigung. Für Transaktionen; danach refreshBadges() aufrufen. */
+    public function recordPoints(string $userId, int $points, string $reason, string $adminId, ?string $comment = null): void {
         $date = date(Constants::DATETIME_FORMAT);
         $query = $this->db->prepare('INSERT INTO *PREFIX*reward_points (`user`, points, reason, admin, date, comment) VALUES (?, ?, ?, ?, ?, ?)');
         $query->execute([$userId, $points, $reason, $adminId, $date, $comment]);
         $query->closeCursor();
-
-        if ($points > 0) {
-            $this->badges->checkAndAwardNewBadges($userId);
-        }
+    }
+    public function refreshBadges(string $userId): void {
+        $this->badges->checkAndAwardNewBadges($userId);
     }
     public function getUserLevel(int $points): array {
         $query = $this->db->prepare('SELECT * FROM *PREFIX*reward_levels ORDER BY level_order ASC');
@@ -100,15 +111,17 @@ class PointsService {
             $hiddenUsers[$row['user']] = true;
         }
         $hiddenQuery->closeCursor();
+        $optedOut = array_fill_keys($this->config->getUsersForUserValue('rewardhub', self::OPT_OUT_KEY, '1'), true);
 
         $users = [];
-        $this->userManager->callForAllUsers(function ($user) use (&$users, $pointsByUser, $hiddenUsers) {
+        $this->userManager->callForAllUsers(function ($user) use (&$users, $pointsByUser, $hiddenUsers, $optedOut) {
             $uid = $user->getUID();
             $users[] = [
                 'uid' => $uid,
                 'displayName' => $user->getDisplayName(),
                 'points' => $pointsByUser[$uid] ?? 0,
                 'hidden' => isset($hiddenUsers[$uid]),
+                'self_hidden' => isset($optedOut[$uid]),
                 'enabled' => $user->isEnabled()
             ];
         });
@@ -145,19 +158,34 @@ class PointsService {
 
         $this->setUserHidden($uid, !$currentlyHidden);
     }
-    public function getLeaderboard(): array {
+    public function isOptedOut(string $uid): bool {
+        return $this->config->getUserValue($uid, 'rewardhub', self::OPT_OUT_KEY, '') === '1';
+    }
+    /** Mitarbeiter blendet sich selbst aus der Rangliste aus (unabhängig vom Ausblenden durch den Admin). */
+    public function setOptedOut(string $uid, bool $optOut): void {
+        if ($optOut) {
+            $this->config->setUserValue($uid, 'rewardhub', self::OPT_OUT_KEY, '1');
+        } else {
+            $this->config->deleteUserValue($uid, 'rewardhub', self::OPT_OUT_KEY);
+        }
+    }
+    /**
+     * Öffentliche Rangliste: nur Anzeigename und Punkte. Die Benutzer-ID geht nicht raus,
+     * stattdessen markiert „self“ den Eintrag des anfragenden Benutzers.
+     */
+    public function getLeaderboard(?string $viewerUid = null): array {
         $users = $this->getAllUsersWithStats();
         $leaderboard = [];
         $rank = 1;
         foreach ($users as $user) {
-            if ($user['hidden'] || !$user['enabled']) {
+            if ($user['hidden'] || $user['self_hidden'] || !$user['enabled']) {
                 continue;
             }
             $leaderboard[] = [
                 'rank' => $rank++,
                 'user' => $user['displayName'],
-                'uid' => $user['uid'],
-                'points' => $user['points']
+                'points' => $user['points'],
+                'self' => $viewerUid !== null && $user['uid'] === $viewerUid,
             ];
         }
 

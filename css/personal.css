@@ -255,3 +255,4 @@
 @media (prefers-reduced-motion: reduce) {
 	.rewardhub-reward-card { transition: none; }
 }
+.rewardhub-personal .rewardhub-privacy-hint { margin: 0 0 10px; color: var(--color-text-maxcontrast); font-size: 13px; }

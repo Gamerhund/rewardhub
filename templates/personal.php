@@ -30,6 +30,15 @@ $l10n = $_['l10n'];
         </div>
 
         <div class="rewardhub-personal-section">
+            <h2><?php p($l10n->t('Leaderboard')); ?></h2>
+            <p class="rewardhub-privacy-hint"><?php p($l10n->t('Colleagues see your name and points on the leaderboard. You can hide yourself at any time.')); ?></p>
+            <label class="rewardhub-sort-control" for="rewardhub-leaderboard-visible">
+                <input type="checkbox" id="rewardhub-leaderboard-visible" disabled>
+                <?php p($l10n->t('Show me on the leaderboard')); ?>
+            </label>
+        </div>
+
+        <div class="rewardhub-personal-section">
             <h2><?php p($l10n->t('Points & rank')); ?></h2>
             <div class="rewardhub-points-overview">
                 <div class="rewardhub-points-value" id="rewardhub-points">…</div>

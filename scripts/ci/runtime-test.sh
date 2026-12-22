@@ -264,6 +264,45 @@ ok_count=$(cat "$WORK"/race-* | grep -c '^200$')
 expect "Nur eine von fünf gleichzeitigen Einlösungen klappt" "$ok_count" 1
 expect "Kontostand bleibt bei 0" "$(points_of kollegin)" 0
 
+echo "== Schulung gleichzeitig abschließen"
+# Fünf Abschlüsse gleichzeitig: genau einer zahlt aus, niemand bekommt doppelt Punkte.
+as_admin POST /admin/trainings '{"title":"Laufzeittest","points":90,"maxParticipants":5,"distribution":"equal"}'
+expect "Schulung anlegen" "$STATUS" 200
+training_id=$(echo "$BODY" | jq -r '.id')
+as_user POST "/trainings/$training_id/join"; expect "Mitarbeiter meldet sich an" "$STATUS" 200
+as_user2 POST "/trainings/$training_id/join"; expect "Kollegin meldet sich an" "$STATUS" 200
+as_user POST "/trainings/$training_id/join"; expect "Doppelte Anmeldung wird abgelehnt" "$STATUS" 400
+user_before=$(points_of mitarbeiter)
+user2_before=$(points_of kollegin)
+for i in 1 2 3 4 5; do
+	curl -s -o "$WORK/complete-$i" -u "admin:$ADMIN_PW" -X POST \
+		-H 'OCS-APIRequest: true' -H 'Content-Type: application/json' \
+		"$BASE/admin/trainings/$training_id/complete" &
+done
+wait
+complete_ok=$(cat "$WORK"/complete-* | jq -s '[.[] | select(.success == true)] | length' 2>/dev/null)
+expect "Nur einer von fünf gleichzeitigen Abschlüssen zahlt aus" "$complete_ok" 1
+expect "Mitarbeiter bekommt seinen Anteil genau einmal" "$(points_of mitarbeiter)" "$((user_before + 45))"
+expect "Kollegin bekommt ihren Anteil genau einmal" "$(points_of kollegin)" "$((user2_before + 45))"
+as_admin POST "/admin/trainings/$training_id/complete"
+expect "Abgeschlossene Schulung zahlt nicht erneut" "$(echo "$BODY" | jq -r '.success')" false
+
+echo "== Rangliste und Datenschutz"
+as_user GET /leaderboard
+expect "Rangliste enthält keine Benutzer-IDs" "$(echo "$BODY" | jq '[.leaderboard[] | select(has("uid"))] | length')" 0
+expect "Eigener Eintrag ist markiert" "$(echo "$BODY" | jq '[.leaderboard[] | select(.self == true)] | length')" 1
+board_size=$(echo "$BODY" | jq '.leaderboard | length')
+as_user POST /leaderboard/visibility '{"hidden":true}'
+expect "Mitarbeiter blendet sich selbst aus" "$STATUS" 200
+as_user2 GET /leaderboard
+expect "Ausgeblendeter fehlt für andere" "$(echo "$BODY" | jq '.leaderboard | length')" "$((board_size - 1))"
+as_user GET /summary
+expect "Übersicht zeigt: ausgeblendet" "$(echo "$BODY" | jq -r '.leaderboard_hidden')" true
+expect "Ohne Platzierung, solange ausgeblendet" "$(echo "$BODY" | jq -r '.rank')" null
+as_user POST /leaderboard/visibility '{"hidden":false}'
+as_user2 GET /leaderboard
+expect "Wieder eingeblendet" "$(echo "$BODY" | jq '.leaderboard | length')" "$board_size"
+
 echo "== Bonus"
 as_user GET /seasonal/events
 expect "Bonus standardmäßig aus" "$(echo "$BODY" | jq -r '.enabled')" false

@@ -518,3 +518,4 @@
 .rewardhub-bonus-advanced[open] summary {
 	margin-bottom: 10px;
 }
+.rewardhub-self-hidden { color: var(--color-text-maxcontrast); font-size: 12px; font-weight: normal; }

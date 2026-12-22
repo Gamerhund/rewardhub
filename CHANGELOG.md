@@ -2,6 +2,22 @@
 
 Alle nennenswerten Änderungen an RewardHub stehen hier. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
+## [1.10.6] - 2026-12-22
+
+### Behoben
+- Schulung abschließen ist jetzt alles oder nichts: Punkte und Status werden in einer Transaktion gebucht, die zuerst den Status umsetzt. Bricht die Anfrage mittendrin ab, wird nichts gebucht; ein zweiter Abschluss zahlt nicht erneut aus, auch nicht gleichzeitig
+- Bonus-Freigabe: Abzeichen und Benachrichtigungen erst nach dem Speichern, nicht mehr für zurückgerollte Buchungen
+- Sperren gibt nur noch ihr Besitzer frei; eine verspätete Anfrage löscht nicht mehr die Sperre einer anderen. Hängengebliebene Sperren gelten erst nach 5 statt 1 Minute als verwaist
+
+### Hinzugefügt
+- Jeder kann sich in den persönlichen Einstellungen selbst aus der Rangliste ausblenden; Admins sehen das in der Benutzerliste
+- Datenschutz-Abschnitt in der README
+- Laufzeittest: fünf gleichzeitige Schulungsabschlüsse, Rangliste ohne Benutzer-IDs, selbst ausblenden
+
+### Geändert
+- Die Rangliste schickt keine Benutzer-IDs mehr an Mitarbeitende, nur Anzeigename, Punkte und eine Markierung für den eigenen Eintrag
+- SECURITY.md: CodeQL-Abschnitt aktualisiert, Transaktionen beschrieben
+
 ## [1.10.5] - 2026-12-21
 
 ### Hinzugefügt

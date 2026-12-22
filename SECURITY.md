@@ -21,7 +21,9 @@ Hilfreich dabei: RewardHub- und Nextcloud-Version, wie man's nachstellt, und was
 
 **Datenbank.** Alle Abfragen mit Platzhaltern. Einzige Ausnahme ist `LIMIT`, das als typisierter `int` eingesetzt wird, weil MariaDB gebundene Werte dort als String liest.
 
-**Doppelte Aktionen.** Glücksrad, Einlösen und Schulungen laufen unter einer Sperre in der Datenbank. Parallele Anfragen (mehrere Tabs, Skript) können nicht doppelt drehen, Punkte doppelt ausgeben oder Schulungen überbuchen. Der Dreh-Token wird atomar verbraucht.
+**Doppelte Aktionen.** Glücksrad, Einlösen und Schulungen laufen unter einer Sperre in der Datenbank. Parallele Anfragen (mehrere Tabs, Skript) können nicht doppelt drehen, Punkte doppelt ausgeben oder Schulungen überbuchen. Jede Sperre gibt nur ihr eigener Besitzer frei. Der Dreh-Token wird atomar verbraucht.
+
+**Punkte buchen.** Schulungsabschluss und Bonus-Freigabe laufen in einer Transaktion, die zuerst den Status per bedingtem `UPDATE` umsetzt. Bricht eine Anfrage mittendrin ab, ist nichts gebucht; ein zweiter Aufruf findet nichts mehr zu tun, auch wenn er gleichzeitig kommt. Abzeichen und Benachrichtigungen folgen erst nach dem Commit.
 
 **Ausgabe.** Namen, Titel, Beschreibungen und Gründe gehen im Frontend über `escapeHtml()`, bevor sie ins HTML kommen.
 
@@ -33,9 +35,9 @@ Hilfreich dabei: RewardHub- und Nextcloud-Version, wie man's nachstellt, und was
 |---|---|
 | `tests/security-rules.test.js` | keine Shell-/eval-Aufrufe, keine Superglobals, SQL nur mit Platzhaltern, Rechte jedes Controllers, CSRF in jedem `fetch()`, Escaping in `innerHTML` |
 | Semgrep | Regelsätze für PHP, JavaScript und Secrets |
-| CodeQL | JavaScript (sobald das Repo öffentlich ist) |
+| CodeQL | JavaScript (PHP unterstützt CodeQL nicht, dafür gibt es Semgrep und die eigenen Regeln) |
 | SonarCloud | Quality Gate |
-| Dependabot | wöchentlich neue Versionen der GitHub-Actions |
+| Dependabot | wöchentlich neue Versionen der GitHub-Actions und von Semgrep |
 
 ## Was davon nicht abgedeckt ist
 

@@ -84,8 +84,19 @@ class RewardsController extends Controller {
         if ($this->config->getConfig('leaderboard_enabled', '1') !== '1') {
             return new DataResponse(['enabled' => false, 'leaderboard' => []]);
         }
-        $leaderboard = $this->points->getLeaderboard();
+        $uid = $this->userSession->getUser()?->getUID();
+        $leaderboard = $this->points->getLeaderboard($uid);
         return new DataResponse(['enabled' => true, 'leaderboard' => $leaderboard]);
+    }
+
+    #[NoAdminRequired]
+    public function setLeaderboardVisibility(bool $hidden): DataResponse {
+        $user = $this->userSession->getUser();
+        if (!$user) {
+            return new DataResponse(['error' => $this->l()->t('Not logged in')], 401);
+        }
+        $this->points->setOptedOut($user->getUID(), $hidden);
+        return new DataResponse(['success' => true, 'hidden' => $hidden]);
     }
 
     #[NoAdminRequired]
